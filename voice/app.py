@@ -582,11 +582,11 @@ def main():
     ap.add_argument("--out", type=Path, help="where --hear / --say writes audio")
     ap.add_argument("--say", help="TTS only for this text (no mind, no ears)")
     ap.add_argument("--tone", default="normal", choices=["normal", "thinking", "happy", "excited", "serious", "shout"])
-    ap.add_argument("--no-tone-prefix", dest="tone_prefix", action="store_false",
-                    help="strip the single emotion/tone marker from Caramel's input (plain text only)")
     ap.add_argument("--tone-prefix", dest="tone_prefix", action="store_true",
-                    help="send one of Caramel's six native tone markers (default)")
-    ap.set_defaults(tone_prefix=True)
+                    help="opt-in: send one of Caramel's six native tone markers before the text (default: raw text only)")
+    ap.add_argument("--no-tone-prefix", dest="tone_prefix", action="store_false",
+                    help="raw text only (default)")
+    ap.set_defaults(tone_prefix=False)
     ap.add_argument("--voice", default="caramel-2-female", choices=["caramel-2-female", "caramel-2-male"])
     ap.add_argument("--stt", default="base", choices=["tiny", "base", "small"])
     ap.add_argument("--steps", type=int, default=10, help="Caramel flow steps (10 default; 7 fast, 16 max)")

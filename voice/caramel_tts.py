@@ -82,7 +82,7 @@ class Master:
         return y.astype(np.float32)
 
 
-def prompt_for(text: str, tone: str = "normal", with_tone: bool = True) -> str:
+def prompt_for(text: str, tone: str = "normal", with_tone: bool = False) -> str:
     """The exact text string Caramel tokenises: `(style description)text`, as caramel.py --tone builds it.
 
     Only the six native tones are allowed and only one tone is ever used for the whole request.
@@ -90,8 +90,8 @@ def prompt_for(text: str, tone: str = "normal", with_tone: bool = True) -> str:
     the emotion marker entirely.
     """
     if not with_tone:
-        return text
-    t = safe_tone(tone)          # exactly one of normal/thinking/happy/excited/serious/shout
+        return text               # raw output into Caramel: plain text, no marker
+    t = safe_tone(tone)          # opt-in only: exactly one of the six native tones
     if t == "normal":
         return text
     from caramel import STYLES
@@ -135,14 +135,14 @@ class Voice:
 
     def __init__(self, voice: str = "caramel-2-female", steps: int = 10,
                  schedule: str = "cosine125_180", target_rms: float = 0.17,
-                 tone_prefix: bool = True):
+                 tone_prefix: bool = False):
         from caramel import CaramelEngine  # lazy, slow
         self.engine = CaramelEngine()
         self.voice = voice
         self.steps = steps
         self.schedule = schedule
         self.target_rms = target_rms
-        # one native tone per reply by default; False strips the marker (plain text only)
+        # raw text into Caramel by default; True opts into one native tone marker
         self.tone_prefix = tone_prefix
 
     def stream(self, text: str, tone: str = "normal", voice: str | None = None,
