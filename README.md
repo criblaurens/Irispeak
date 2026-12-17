@@ -143,12 +143,19 @@ three separate requests.
 
 - **Tone prefix** — `prompt_for` imports `STYLES` from `caramel.py`, so it is exactly `(description)text`
   (normal has no prefix). The six strings are the only tone syntax Caramel has; there is no tone token.
-- **Native syntax** in Caramel-2: six tone prefixes, two voices, natural punctuation, hesitations typed
-  out ("um", "I... I think so"), and the three pause tags `<p:200>`, `<p:500>`, `<p:900>` only. Anything
-  else (`<p:300>`, digits, emoji, markdown, shorthand, colons) is not native.
+- **Native syntax** in Caramel-2 (per https://cloudy.so/caramel and its README): six tone prefixes, two
+  voices, natural punctuation, hesitations with no markup ("um", ellipsis, repeated words / stutters),
+  the three pause tags `<p:200>`, `<p:500>`, `<p:900>` only, and laughs/breaths that the model adds
+  itself with nothing in the text asking for them. Anything else (`<p:300>`, digits, emoji, markdown,
+  shorthand, colons, `*laughs*`) is not native.
+- **The Irises prompt teaches her that syntax** (`HOW_YOU_SPEAK` in `mind/bridge.ts`): pause tags inside a
+  bubble are allowed and explained (only those three), hesitations are written as said, she is told
+  never to write a laugh, breath or stage direction, and digits remain words except inside a tag.
 - **sayify** removes what is not native: digits become words, shorthand/typos/stretched letters expand,
-  emoji/markdown/tags disappear, parentheses and colons become commas, and a final pass keeps only
-  `A-Za-z0-9 , . ' ? ! -` and spaces. The app never emits pause tags; silence between bubbles is audio.
+  emoji/markdown disappear, parentheses and colons become commas; the three pause tags are protected
+  and normalised (`<P: 500>` → `<p:500>`), every other `<...>` is stripped, and a final pass keeps only
+  `A-Za-z0-9 , . ' ? ! -` and spaces. A pause tag trailing a bubble is dropped so the joined boundary
+  punctuation carries the beat.
 - **Unknown emotions** — Caramel has six native tones and nothing else. IrisesWeb first collapses any
   unknown feeling word to one of its six cores; `tone_for` maps every core to a native tone, and an
   unrecognised core or tone falls through `safe_tone` to `normal`. A custom descriptor in parentheses

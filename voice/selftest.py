@@ -26,6 +26,11 @@ def check_sayify():
         got = sayify(raw)
         assert got == want, f"sayify({raw!r}) = {got!r}, want {want!r}"
     assert sayify("") == "mm"
+    # Caramel's three native pause tags pass through; every other tag is stripped
+    assert sayify("I have to tell you something. <p:500> I'm moving to Paris.") == "I have to tell you something. <p:500> I'm moving to Paris."
+    assert sayify("wait <P:900> what?? <p:300> um... i think so <div>") == "wait <p:900> what?? um... I think so"
+    assert sayify("i didnt... i didnt even get to tell him") == "I didn't... I didn't even get to tell him"
+    assert join_bubbles([sayify("wait <p:200>"), sayify("what was that?")]) == "wait! what was that?"
 
     joined = {
         ("hmm", "one of those night", "you winding down or just staring at the ceiling?"):

@@ -42,6 +42,8 @@ EMOJI_RE = re.compile(
     "\U0000FE0F" "\U000020D0-\U000020E3" "\U00002190-\U000021FF" "\U0000FF00-\U0000FFEF" "]"
 )
 TAG_RE = re.compile(r"<[^>]{1,40}>")
+# Caramel-2 natively understands exactly these three pause tags (dedicated token ids).
+PAUSE_TAG_RE = re.compile(r"<\s*p\s*:\s*(200|500|900)\s*>", re.I)
 MULTISPACE = re.compile(r"\s+")
 STRETCH_RE = re.compile(r"(?<=[A-Za-z])([A-Za-z])\1{2,}")
 
@@ -100,7 +102,14 @@ def sayify(text: str) -> str:
     s = s.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
     s = s.replace("\u2026", "...").replace("\u2014", ", ").replace("\u2013", ", ").replace("\u00a0", " ")
 
-    # tags and markdown, then emoji
+    # Caramel's three pause tags survive; every other angle-bracket tag is markup and is stripped.
+    protected: list[str] = []
+
+    def _keep_pause(m: re.Match) -> str:
+        protected.append(f"<p:{m.group(1)}>")
+        return f" zzpause{len(protected) - 1}zz "
+
+    s = PAUSE_TAG_RE.sub(_keep_pause, s)
     s = TAG_RE.sub(" ", s)
     s = s.replace("**", "").replace("__", "").replace("~~", "")
     s = EMOJI_RE.sub("", s)
@@ -143,6 +152,9 @@ def sayify(text: str) -> str:
     s = re.sub(r"\s+([,.?!])", r"\1", s)
     s = MULTISPACE.sub(" ", s).strip()
     s = s.strip(", ").strip()
+    for i, tag in enumerate(protected):
+        s = s.replace(f"zzpause{i}zz", tag)
+    s = re.sub(r"\s+", " ", s).strip()
     if not s:
         return "mm"
     return s
@@ -164,6 +176,8 @@ _QUESTION = re.compile(
 def bubble_punct(text: str) -> str:
     """Close one bubble with punctuation that fits what it is doing (never adds one it already has)."""
     t = text.rstrip()
+    # a pause tag trailing the bubble is replaced by the boundary punctuation the joiner adds
+    t = re.sub(r"(?:\s*<p:(?:200|500|900)>)+\s*$", "", t).rstrip()
     if not t:
         return t
     if t.endswith("...") or t.endswith("…") or t[-1] in ".?!":
