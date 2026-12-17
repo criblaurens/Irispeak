@@ -82,11 +82,18 @@ class Master:
         return y.astype(np.float32)
 
 
-def prompt_for(text: str, tone: str = "normal") -> str:
-    """The exact text string Caramel tokenises. Raw text only, passed through the strict gate:
-    letters, allowed punctuation, number words and the three native pause tags — nothing else."""
+def prompt_for(text: str, tone: str = "normal", with_tone: bool = True) -> str:
+    """The exact string Caramel tokenises: Caramel's native `(tone description)text` for one of its six
+    tones, or the gated text alone. The text itself goes through the strict supported-syntax gate."""
     from sayify import caramel_safe
-    return caramel_safe(text)
+    gated = caramel_safe(text)
+    if not with_tone:
+        return gated
+    t = safe_tone(tone)          # exactly one of: normal thinking happy excited serious shout
+    if t == "normal":
+        return gated
+    from caramel import STYLES
+    return f"({STYLES[t]}){gated}"
 
 
 CARAMEL_TONES = ("normal", "thinking", "happy", "excited", "serious", "shout")
@@ -135,14 +142,15 @@ class Voice:
     def stream(self, text: str, tone: str = "normal", voice: str | None = None,
                seed: int = 697) -> Iterator[np.ndarray]:
         import mlx.core as mx
-        text = prompt_for(text)   # last-mile gate: only Caramel's supported syntax can pass
+        from sayify import caramel_safe
+        text = caramel_safe(text)             # strict gate on the text part
+        style = safe_tone(tone)               # only the six native tones; engine adds its (description)
         engine = self.engine
         state: dict = {}
         pending: list = []
         master = Master(SAMPLE_RATE, self.target_rms)
 
-        # emotion is stripped from Caramel's input: always the plain normal style (no prefix)
-        for patch in engine._patches(text, voice or self.voice, seed, self.steps, "normal", self.schedule):
+        for patch in engine._patches(text, voice or self.voice, seed, self.steps, style, self.schedule):
             pending.append(patch)
             if len(pending) == 2:           # two patches are ~320 ms of audio
                 chunk = engine.vocoder.decode(mx.concatenate(pending, axis=1), state)

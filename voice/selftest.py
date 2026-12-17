@@ -79,12 +79,16 @@ def check_tones():
     assert tone_for("joyful", "bored", "steady") == "happy"
     assert safe_tone("furious") == "normal" and safe_tone("happy") == "happy"
     # exactly one of the six native tone markers, built like caramel.py --tone
-    # Caramel's input is always raw text: no emotion/tone marker, ever
-    assert prompt_for("hey there", "happy") == "hey there"
-    assert prompt_for("hey there", "serious") == "hey there"
-    assert prompt_for("hey there", "shout") == "hey there"
-    assert prompt_for("hey there", "wistful") == "hey there"
-    assert "(" not in prompt_for("hey there", "happy")
+    # Caramel's native tone: exactly one of the six, built like caramel.py --tone;
+    # the text part passes the strict supported-syntax gate first
+    assert prompt_for("hey there", "happy") == "(warm, smiling, cheerful tone)hey there"
+    assert prompt_for("hey there", "normal") == "hey there"
+    assert prompt_for("hey there", "serious").startswith("(serious, lower pitched, slow and restrained)hey there")
+    assert prompt_for("hey (warm) *there*", "happy") == "(warm, smiling, cheerful tone)hey warm there"
+    assert prompt_for("mp3 at 3:30", "excited").startswith("(joyful, warm and animated, speaking clearly at an easy pace)mp three at three thirty")
+    assert prompt_for("hey there", "wistful") == "hey there"        # never a custom emotion
+    assert prompt_for("hey there", "shout").count("(") == 1
+    assert prompt_for("hey there", "happy", with_tone=False) == "hey there"
     print("tone map + prompt_for: ok")
 
 

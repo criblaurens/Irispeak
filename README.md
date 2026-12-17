@@ -78,7 +78,7 @@ global `esbuild`). Whisper's model downloads once on first warm-up (~150 MB for 
 While the app runs, open **http://127.0.0.1:8765/** (or `open http://127.0.0.1:8765/`) for the
 dashboard. It is served by the mind sidecar and updates live over SSE; it goes away when the app stops.
 
-Other flags: `--voice caramel-2-female|male`, `--stt tiny|base|small`, `--steps`
+Other flags: `--voice caramel-2-female|male`, `--tone normal|thinking|happy|excited|serious|shout` (for `--say`), `--stt tiny|base|small`, `--steps`
 (10 default; 7 fast, 16 max quality), `--no-barge-in`, `--no-calibrate`, `--backchannels`, `--verbose`,
 `--end-silence ms`, `--port`, `--session`, `--reset`.
 
@@ -141,11 +141,12 @@ exist yet; after that the settings file is authoritative.
 sees something like `oh hey! you found me. so what you doing up this late?` as one utterance instead of
 three separate requests.
 
-- **No emotion marker in Caramel's input** — Caramel receives raw text only: the joined bubbles,
-  punctuation and any native `<p:200>/<p:500>/<p:900>` pause tag. The `(warm, smiling, cheerful tone)`
-  prefix is never sent, in the CLI or live, and is not shown in the dashboard's "to the mouth" card.
-  `prompt_for()` returns the text unchanged and `Voice.stream` always passes `normal` to Caramel, so no
-  tone ever reaches the tokenizer. Her mood still shapes the words through the IrisesWeb directive.
+- **One native tone, once per reply** — the single Caramel request carries exactly one tone marker,
+  chosen from the six tones Caramel natively supports: `normal`, `thinking`, `happy`, `excited`,
+  `serious`, `shout`. `prompt_for` builds it exactly like `caramel.py --tone`: `(description)text`
+  (plain text for `normal`); anything outside the six falls back to `normal`. The CLI selects it with
+  `--tone` (e.g. `--tone happy`, default `normal`) and live turns pick it from her mood via `tone_for`.
+  The CLI labels the tone by name only (`[caramel · happy] …`) and never prints the descriptor string.
 - **Native syntax** in Caramel-2 (per https://cloudy.so/caramel and its README): six tone prefixes, two
   voices, natural punctuation, hesitations with no markup ("um", ellipsis, repeated words / stutters),
   the three pause tags `<p:200>`, `<p:500>`, `<p:900>` only, and laughs/breaths that the model adds
@@ -154,12 +155,13 @@ three separate requests.
 - **The Irises prompt teaches her that syntax** (`HOW_YOU_SPEAK` in `mind/bridge.ts`): pause tags inside a
   bubble are allowed and explained (only those three), hesitations are written as said, she is told
   never to write a laugh, breath or stage direction, and digits remain words except inside a tag.
-- **Strict last-mile gate (`caramel_safe`)** — every string is re-checked right before it reaches
-  Caramel (in `prompt_for` and again at the top of `Voice.stream`), so only supported syntax can pass:
-  ASCII letters, spaces, `. , ' ? ! -`, numbers written as words, and exactly the three pause tags
-  `<p:200>`, `<p:500>`, `<p:900>`. Tone/emotion markers, other tags, brackets, markdown, quotes, colons,
-  digits and all other symbols are stripped there. The dashboard still shows her true mood/weather and
-  the self-turn readouts; that data never goes into Caramel's input.
+- **Strict last-mile gate (`caramel_safe`)** — the text part of every request is re-checked right before
+  it reaches Caramel (in `prompt_for` and again at the top of `Voice.stream`), so only supported syntax
+  can pass: ASCII letters, spaces, `. , ' ? ! -`, numbers written as words, and exactly the three pause
+  tags `<p:200>`, `<p:500>`, `<p:900>`; the only thing added after the gate is the single native tone
+  prefix from the six-tone table above. Other tags, brackets, markdown, quotes, colons, digits and all
+  other symbols are stripped there. The dashboard still shows her true mood/weather and per-turn
+  readouts; that data never goes into Caramel's input beyond the one tone marker.
 - **sayify** removes what is not native: digits become words, shorthand/typos/stretched letters expand,
   emoji/markdown disappear, parentheses and colons become commas; the three pause tags are protected
   and normalised (`<P: 500>` → `<p:500>`), every other `<...>` is stripped, and a final pass keeps only
@@ -203,9 +205,10 @@ mic ──▶ VAD (webrtcvad + energy floor) ──▶ 420 ms silence (--end-sil
   `.` for a plain statement — keeping any mark the bubble already has. Caramel then handles the pauses
   and intonation in one continuous take. Caramel streams 320 ms chunks; chunked decoding with state is
   bit-identical to a full decode (max diff 2e-6).
-- **Tone**: stripped from Caramel's input. `tone_for(mood_core, mood_word, mood_shift)` still exists as a
-  mood→tone map for anyone calling `caramel.py --tone` directly, but Irispeak never writes a tone marker
-  and never passes a tone to the engine; the single request always runs as `normal` with raw text.
+- **Tone**: `tone_for(mood_core, mood_word, mood_shift)` maps her mood onto exactly one of Caramel's six
+  tones (joyful → happy/excited, thoughtful/pensive → thinking, sad/mad → serious, scared →
+  thinking/serious, else normal). That one tone is sent on the single request and shown by name in the
+  dashboard's "to the mouth" card; `safe_tone` guarantees nothing outside the six ever reaches Caramel.
 - **Loudness**: Caramel's `stream()` bypasses the mastering `generate()` does, so `voice/caramel_tts.py`
   re-creates it in streaming form (`Master`): the same highpass and presence biquads with their state
   carried across chunks, a loudness gain that learns only from speech-bearing chunks (quiet chunks keep

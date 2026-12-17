@@ -32,8 +32,8 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
-from caramel_tts import SAMPLE_RATE, Voice, load_wav, prompt_for  # noqa: E402
-from sayify import join_bubbles, sayify  # noqa: E402
+from caramel_tts import SAMPLE_RATE, Voice, load_wav, prompt_for, safe_tone, tone_for  # noqa: E402
+from sayify import caramel_safe, join_bubbles, sayify  # noqa: E402
 
 BACKCHANNEL_DIR = ROOT / "assets" / "backchannels"
 
@@ -141,14 +141,15 @@ class TtsWorker(threading.Thread):
             cancelled = False
             try:
                 assert self.voice is not None
-                shown_prompt = prompt_for(text)
-                log(f"  [caramel] {shown_prompt}")
+                tname = safe_tone(tone)
+                gated = caramel_safe(text)
+                log(f"  [caramel · {tname}] {gated}")
                 if self.on_prompt is not None:
                     try:
-                        self.on_prompt("", shown_prompt)
+                        self.on_prompt(tname, gated)
                     except Exception:
                         pass
-                for chunk in self.voice.stream(text, tone=tone):
+                for chunk in self.voice.stream(text, tone=tname):
                     if self.cancel.is_set() or tid != self.current_turn:
                         cancelled = True
                         break
@@ -296,7 +297,11 @@ class NoraApp:
             try:
                 for ev, data in self.mind.stream_turn(text, session=self.session):
                     if ev == "turn":
-                        pass  # emotion is stripped: the story state still drives the words, never Caramel's input
+                        st = data.get("state") or {}
+                        turn.tone = tone_for(
+                            data.get("mood_core", "peaceful"),
+                            st.get("moodLabel", ""), st.get("moodShift", "steady"),
+                        )
                     elif ev == "bubble":
                         b = data.get("text", "")
                         if b:
@@ -331,7 +336,7 @@ class NoraApp:
             return
         joined = join_bubbles([sayify(b) for b in texts])
         turn.spoken = True
-        self.tts.submit(turn.id, joined, "normal")
+        self.tts.submit(turn.id, joined, safe_tone(turn.tone))
 
     def print_status(self, data: dict, turn: Turn):
         g = (data.get("state") or {}).get("gauges") or {}
@@ -548,11 +553,12 @@ def run_say(args) -> None:
     print("loading mouth (Caramel-2)...", flush=True)
     v = Voice(voice=args.voice, steps=args.steps)
     cleaned = sayify(args.say)
-    print(f"  [caramel] {prompt_for(cleaned)}", flush=True)
+    tname = safe_tone(args.tone)
+    print(f"  [caramel · {tname}] {caramel_safe(cleaned)}", flush=True)
     t0 = time.time()
     first = None
     chunks = []
-    for c in v.stream(cleaned):
+    for c in v.stream(cleaned, tone=tname):
         if first is None:
             first = time.time() - t0
         chunks.append(c)
@@ -574,6 +580,8 @@ def main():
     ap.add_argument("--out", type=Path, help="where --hear / --say writes audio")
     ap.add_argument("--say", help="TTS only for this text (no mind, no ears)")
     ap.add_argument("--voice", default="caramel-2-female", choices=["caramel-2-female", "caramel-2-male"])
+    ap.add_argument("--tone", default="normal", choices=["normal", "thinking", "happy", "excited", "serious", "shout"],
+                    help="one of Caramel's six native tones for --say (live picks it from her mood)")
     ap.add_argument("--stt", default="base", choices=["tiny", "base", "small"])
     ap.add_argument("--steps", type=int, default=10, help="Caramel flow steps (10 default; 7 fast, 16 max)")
     ap.add_argument("--model", help="OpenRouter model override (default: IrisesWeb's deepseek/deepseek-v4-flash)")

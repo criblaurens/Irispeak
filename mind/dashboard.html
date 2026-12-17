@@ -628,7 +628,7 @@
     list.textContent = "";
     const latest = view.mouths[0];
     $("mouthline").textContent = latest
-      ? "caramel: " + latest.prompt.length + " chars"
+      ? "caramel: " + (latest.tone || "normal") + " · " + latest.prompt.length + " chars"
       : "caramel: idle";
     if (!view.mouths.length) {
       list.appendChild(el("div", "mouthempty", "nothing spoken yet — the exact text Caramel tokenises appears here"));
@@ -637,7 +637,7 @@
     for (let i = 0; i < view.mouths.length; i++) {
       const m = view.mouths[i];
       const row = el("div", "mouthrow" + (i === 0 ? " latest" : ""));
-      row.appendChild(el("div", "mtone", "to caramel"));
+      row.appendChild(el("div", "mtone", "tone · " + (m.tone || "normal")));
       row.appendChild(el("code", null, m.prompt));
       list.appendChild(row);
     }
@@ -959,7 +959,7 @@
   es.addEventListener("mouth", (e) => {
     const d = JSON.parse(e.data);
     if (!d.prompt) return;
-    view.mouths.unshift({ tone: "", prompt: d.prompt });
+    view.mouths.unshift({ tone: d.tone || "normal", prompt: d.prompt });
     view.mouths = view.mouths.slice(0, 4);
     renderMouth();
   });
