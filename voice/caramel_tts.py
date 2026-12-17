@@ -83,8 +83,10 @@ class Master:
 
 
 def prompt_for(text: str, tone: str = "normal") -> str:
-    """The exact text string Caramel tokenises. Raw text only: no tone/emotion marker is ever added."""
-    return text
+    """The exact text string Caramel tokenises. Raw text only, passed through the strict gate:
+    letters, allowed punctuation, number words and the three native pause tags — nothing else."""
+    from sayify import caramel_safe
+    return caramel_safe(text)
 
 
 CARAMEL_TONES = ("normal", "thinking", "happy", "excited", "serious", "shout")
@@ -133,7 +135,7 @@ class Voice:
     def stream(self, text: str, tone: str = "normal", voice: str | None = None,
                seed: int = 697) -> Iterator[np.ndarray]:
         import mlx.core as mx
-        tone = safe_tone(tone)
+        text = prompt_for(text)   # last-mile gate: only Caramel's supported syntax can pass
         engine = self.engine
         state: dict = {}
         pending: list = []

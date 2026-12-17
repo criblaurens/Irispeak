@@ -201,3 +201,46 @@ def join_bubbles(bubbles: list[str]) -> str:
     """One speakable string from IrisesWeb's bubbles: each boundary becomes punctuation."""
     parts = [bubble_punct(str(b).strip()) for b in bubbles if str(b).strip()]
     return " ".join(parts)
+
+# ── last-mile gate: only syntax Caramel-2 natively understands reaches the model ──
+_SAFE_CHARS = re.compile(r"[^A-Za-z0-9 ,.'?!\-]")
+
+
+def caramel_safe(text: str) -> str:
+    """Strict gate applied to EVERYTHING sent to Caramel.
+
+    Allowed: ASCII letters, spaces, `. , ' ? ! -`, numbers written as words, and exactly the three
+    native pause tags <p:200>, <p:500>, <p:900>. Tone/emotion markers, other tags, brackets, markdown,
+    quotes, colons, digits and every other symbol are stripped here, so nothing unsupported can pass.
+    Idempotent: safe text comes out unchanged.
+    """
+    s = unicodedata.normalize("NFKC", str(text or ""))
+    tags: list[str] = []
+
+    def _ph(i: int) -> str:
+        return "zzpause" + "a" * (i + 1)
+
+    def _keep(m: re.Match) -> str:
+        tags.append(f"<p:{m.group(1)}>")
+        return f" {_ph(len(tags) - 1)} "
+
+    s = PAUSE_TAG_RE.sub(_keep, s)                 # canonical pause tags survive
+    s = TAG_RE.sub(" ", s)                         # every other angle-bracket tag dies
+    s = s.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    s = s.replace("\u2026", "...").replace("\u2014", ", ").replace("\u2013", ", ").replace("\u00a0", " ")
+    s = _numbers(s)                                # digits → words (times, money, ordinals, plain)
+    s = re.sub(r"\d+", lambda m: " " + _cardinal(m.group(0)) + " ", s)   # leftovers like mp3 → mp three
+    s = s.replace('"', " ")
+    s = _SAFE_CHARS.sub(" ", s)                    # strict allowlist
+    # tidy
+    s = s.replace(" ,", ",").replace(" .", ".").replace(" ?", "?").replace(" !", "!")
+    s = re.sub(r",\s*,+", ",", s)
+    s = re.sub(r"\s+([,.?!])", r"\1", s)
+    s = re.sub(r"\.{4,}", "...", s)
+    s = MULTISPACE.sub(" ", s).strip()
+    s = s.strip(", ").strip()
+    for i, tag in enumerate(tags):
+        s = s.replace(_ph(i), f" {tag} ")
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"\s+([,.?!])", r"\1", s)
+    return s or "mm"

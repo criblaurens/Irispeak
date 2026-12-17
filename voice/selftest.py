@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
-from sayify import join_bubbles, sayify  # noqa: E402
+from sayify import caramel_safe, join_bubbles, sayify  # noqa: E402
 from caramel_tts import prompt_for, tone_for, safe_tone  # noqa: E402
 
 
@@ -48,6 +48,20 @@ def check_sayify():
         got = join_bubbles([sayify(b) for b in bubbles])
         assert got == want, f"join_bubbles({bubbles!r}) = {got!r}, want {want!r}"
     print(f"sayify: {len(cases)} cases ok; join_bubbles: {len(joined)} cases ok")
+
+    # the strict last-mile gate: only Caramel's native syntax survives
+    assert caramel_safe("Hello (warm!) *bold* [link] colon: semi; 😭 3:30 <p:500> wait") == "Hello warm! bold link colon semi three thirty <p:500> wait"
+    assert caramel_safe("wait <p:300> what <div> now") == "wait what now"
+    assert caramel_safe("I have to tell you something.<p:900> I'm moving to Paris...") == "I have to tell you something. <p:900> I'm moving to Paris..."
+    assert caramel_safe("mp3 at 20% off") == "mp three at twenty percent off"
+    assert caramel_safe("hey") == caramel_safe(caramel_safe("hey"))   # idempotent
+    ok = set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ ,.'?!-")
+    for raw in ["(warm, smiling, cheerful tone)hi", "a — b; c: d / e * f", "\u201cquoted\u201d \U0001F600"]:
+        out = caramel_safe(raw)
+        stripped = out.replace("<p:200>", "").replace("<p:500>", "").replace("<p:900>", "")
+        assert set(stripped) <= ok, f"unsupported chars leaked: {set(stripped) - ok} from {raw!r}"
+        assert "<p:" not in stripped
+    print("caramel_safe gate: ok")
 
 
 def check_tones():

@@ -154,6 +154,12 @@ three separate requests.
 - **The Irises prompt teaches her that syntax** (`HOW_YOU_SPEAK` in `mind/bridge.ts`): pause tags inside a
   bubble are allowed and explained (only those three), hesitations are written as said, she is told
   never to write a laugh, breath or stage direction, and digits remain words except inside a tag.
+- **Strict last-mile gate (`caramel_safe`)** — every string is re-checked right before it reaches
+  Caramel (in `prompt_for` and again at the top of `Voice.stream`), so only supported syntax can pass:
+  ASCII letters, spaces, `. , ' ? ! -`, numbers written as words, and exactly the three pause tags
+  `<p:200>`, `<p:500>`, `<p:900>`. Tone/emotion markers, other tags, brackets, markdown, quotes, colons,
+  digits and all other symbols are stripped there. The dashboard still shows her true mood/weather and
+  the self-turn readouts; that data never goes into Caramel's input.
 - **sayify** removes what is not native: digits become words, shorthand/typos/stretched letters expand,
   emoji/markdown disappear, parentheses and colons become commas; the three pause tags are protected
   and normalised (`<P: 500>` → `<p:500>`), every other `<...>` is stripped, and a final pass keeps only
