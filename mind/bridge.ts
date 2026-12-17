@@ -360,6 +360,8 @@ const sessions = new Map<string, Session>();
 // ── dashboard fan-out: every turn event also goes to the local page at / ──
 const clients = new Set<http.ServerResponse>();
 let lastSessionId: string | null = null;
+/** Whether the app's microphone is open. Toggled by the dashboard's stop listening button. */
+let listening = true;
 
 function broadcast(event: string, data: Record<string, unknown>): void {
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -744,6 +746,27 @@ const server = http.createServer((req, res) => {
     res.end(NORA_SYSTEM);
     return;
   }
+  if (url.pathname.startsWith('/fonts/') && req.method === 'GET') {
+    const allowed = new Set([
+      'dm-sans-latin-wght-normal.woff2', 'geist-mono-400.woff2',
+      'inter-latin-400-normal.woff2', 'inter-latin-600-normal.woff2',
+    ]);
+    const name = path.basename(url.pathname);
+    if (!allowed.has(name)) {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('not found');
+      return;
+    }
+    try {
+      const buf = fs.readFileSync(path.join(ROOT_DIR, 'assets', 'fonts', name));
+      res.writeHead(200, { 'Content-Type': 'font/woff2', 'Cache-Control': 'public, max-age=86400' });
+      res.end(buf);
+    } catch {
+      res.writeHead(404, { 'Content-Type': 'text/plain' });
+      res.end('not found');
+    }
+    return;
+  }
   if (url.pathname === '/' && req.method === 'GET') {
     try {
       const html = fs.readFileSync(new URL('./dashboard.html', import.meta.url), 'utf8');
@@ -764,6 +787,21 @@ const server = http.createServer((req, res) => {
       });
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: true }));
+    }).catch(() => { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'bad json' })); });
+    return;
+  }
+  if (url.pathname === '/control' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ listening }));
+    return;
+  }
+  if (url.pathname === '/control' && req.method === 'POST') {
+    readBody(req).then(body => {
+      if (typeof body.listening === 'boolean') listening = body.listening;
+      broadcast('control', { listening });
+      recordLog('control', listening ? 'listening resumed' : 'listening stopped');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ listening }));
     }).catch(() => { res.writeHead(400, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ error: 'bad json' })); });
     return;
   }
@@ -815,7 +853,7 @@ const server = http.createServer((req, res) => {
       Connection: 'keep-alive',
     });
     const s = lastSessionId ? sessions.get(lastSessionId) : undefined;
-    const baseSnap = { logs: logBuffer, settings: publicSettings(), clock: computeClock(Date.now(), TZ) };
+    const baseSnap = { logs: logBuffer, settings: publicSettings(), listening, clock: computeClock(Date.now(), TZ) };
     sse(res, 'snapshot', s
       ? {
           ...baseSnap,

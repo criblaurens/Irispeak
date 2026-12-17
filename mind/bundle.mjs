@@ -1167,6 +1167,7 @@ function buildVoiceMessages(history, tail) {
 var sessions = /* @__PURE__ */ new Map();
 var clients = /* @__PURE__ */ new Set();
 var lastSessionId = null;
+var listening = true;
 function broadcast(event, data) {
   const payload = `event: ${event}
 data: ${JSON.stringify(data)}
@@ -1567,6 +1568,29 @@ var server = http.createServer((req, res) => {
     res.end(NORA_SYSTEM);
     return;
   }
+  if (url.pathname.startsWith("/fonts/") && req.method === "GET") {
+    const allowed = /* @__PURE__ */ new Set([
+      "dm-sans-latin-wght-normal.woff2",
+      "geist-mono-400.woff2",
+      "inter-latin-400-normal.woff2",
+      "inter-latin-600-normal.woff2"
+    ]);
+    const name = path.basename(url.pathname);
+    if (!allowed.has(name)) {
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      res.end("not found");
+      return;
+    }
+    try {
+      const buf = fs.readFileSync(path.join(ROOT_DIR, "assets", "fonts", name));
+      res.writeHead(200, { "Content-Type": "font/woff2", "Cache-Control": "public, max-age=86400" });
+      res.end(buf);
+    } catch {
+      res.writeHead(404, { "Content-Type": "text/plain" });
+      res.end("not found");
+    }
+    return;
+  }
   if (url.pathname === "/" && req.method === "GET") {
     try {
       const html = fs.readFileSync(new URL("./dashboard.html", import.meta.url), "utf8");
@@ -1587,6 +1611,24 @@ var server = http.createServer((req, res) => {
       });
       res.writeHead(200, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ ok: true }));
+    }).catch(() => {
+      res.writeHead(400, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ error: "bad json" }));
+    });
+    return;
+  }
+  if (url.pathname === "/control" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ listening }));
+    return;
+  }
+  if (url.pathname === "/control" && req.method === "POST") {
+    readBody(req).then((body) => {
+      if (typeof body.listening === "boolean") listening = body.listening;
+      broadcast("control", { listening });
+      recordLog("control", listening ? "listening resumed" : "listening stopped");
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(JSON.stringify({ listening }));
     }).catch(() => {
       res.writeHead(400, { "Content-Type": "application/json" });
       res.end(JSON.stringify({ error: "bad json" }));
@@ -1650,7 +1692,7 @@ var server = http.createServer((req, res) => {
       Connection: "keep-alive"
     });
     const s = lastSessionId ? sessions.get(lastSessionId) : void 0;
-    const baseSnap = { logs: logBuffer, settings: publicSettings(), clock: computeClock(Date.now(), TZ) };
+    const baseSnap = { logs: logBuffer, settings: publicSettings(), listening, clock: computeClock(Date.now(), TZ) };
     sse(res, "snapshot", s ? {
       ...baseSnap,
       session: s.id,

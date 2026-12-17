@@ -82,6 +82,11 @@ class Mind:
         with urllib.request.urlopen(req, timeout=5):
             pass
 
+    def get_control(self) -> bool:
+        """Whether the dashboard wants the microphone open (default true)."""
+        with urllib.request.urlopen(f"http://127.0.0.1:{self.port}/control", timeout=0.8) as r:
+            return bool(json.loads(r.read().decode()).get("listening", True))
+
     def push_log(self, line: str) -> None:
         """Send one app log line to the sidecar so the dashboard Logs panel shows it too."""
         body = json.dumps({"line": line}).encode()

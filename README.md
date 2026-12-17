@@ -83,21 +83,34 @@ Other flags: `--voice caramel-2-female|male`, `--tone`, `--stt tiny|base|small`,
 
 ## Dashboard
 
-- **the conversation** — your lines and her bubbles as they stream in, with a thinking indicator.
-- **her weather** — mood word, wheel core (coloured), shift, the six gauges (mood, anxiety, warmth,
-  social battery, patience, rapport), and the directive IrisesWeb compiled from them.
-- **this turn** — intent, turn shape, hook, epistemic trigger, confidence, looseness, bubble cap,
-  quiet/careful flags, and her private note to herself.
-- **to the mouth** — the exact prompt string Caramel tokenises for the last four bubbles, latest first,
-  with its tone. This is what makes the voice layer transparent.
-- **the machine** — clock slot, cycle day/load, familiarity, provider, model, first-token / first-bubble
-  / full-reply times, tokens, cost, turns.
-- **settings** — provider, base URL, API key, model (with "load models"), temperature, max tokens,
-  "test connection". Details below.
-- **logs** — **all the logs**: every line the app prints, forwarded to the sidecar over `POST /log`,
-  plus the mind's own lines (turn timings, provider errors, settings saves) and the connection test
-  result. Ring buffer of 700 lines, streamed live, also included in a page's initial snapshot so you see
-  the history if you open the dashboard late.
+One screen, no page scrolling, styled after IrisesWeb: creme paper, warm ink, one blue accent, the same
+liquid-glass windows (sharp corners, specular rim, sheen) and the local DM Sans / Inter / Geist Mono fonts
+(vendored in `assets/fonts`). Columns adapt down to ~1280x800; below 1020px width it falls back to a
+scrollable stack for phones.
+
+- **her weather** (glass) — mood word, coloured wheel core, shift, the six gauges (mood, anxiety, warmth,
+  social battery, patience, rapport), and the compiled directive truncated to two lines, with the
+  IrisesWeb-style green mono readout `>> mood: word / core / shift`.
+- **this turn** (glass) — big confidence number with its readout label and GSM-green meter, intent, turn
+  shape, hook, epistemic trigger, looseness, bubble cap, and her note to herself.
+- **to the mouth** (glass, scrolls inside) — the exact prompt string Caramel tokenises for the last four
+  bubbles, latest first, with its tone and length.
+- **logs** (glass, fills the middle) — **all the logs**: every line the app prints, forwarded over
+  `POST /log`, plus the mind's own lines (per-turn timings, provider errors, settings saves, listening
+  control). Ring buffer of 700 lines, live over SSE, and included in a page's initial snapshot.
+- **the machine** (glass) — clock, cycle, familiarity, model, first-bubble / full-reply times, tokens, cost.
+- **nora chat card** (the round card on the right) — the conversation with iMessage-like bubbles:
+  you in blue on the right, her in grey on the left, three-dot thinking bubble. At the bottom sits the
+  voice pill: a **live audio-wave canvas** (calm while listening, livelier while thinking, full while she
+  speaks) plus a status dot.
+- **header controls** — `stop listening` / `start listening` (see below), status pills (listening /
+  thinking / speaking / paused, clock, live), and `settings` which opens the settings window as a glass
+  modal (backdrop blur; Esc or × closes).
+- **stop listening** — the header button calls `POST /control`. The bridge holds the desired state and
+  pushes `control` events; the app polls it every 150 ms, and on stop it actually pauses the microphone
+  input stream (`Mic.pause()`, the macOS mic indicator goes off), drops the current utterance, disarms
+  barge-in and lets any reply already in flight finish. On start it resumes the stream, resets the
+  segmenter and logs the change to the logs panel. It starts enabled each run.
 
 ## Settings (provider, model, key)
 
@@ -278,6 +291,7 @@ Irispeak/
   assets/
     calibration.wav       spoken sentence used to measure speaker leakage
     backchannels/*.wav    5 mastered little sounds (opt-in with --backchannels)
+    fonts/                DM Sans, Inter 400/600, Geist Mono (copied from IrisesWeb, OFL)
   state/                  git-ignored: live.log, mind.log, settings.json (0600, may hold your API key)
   .venv/                  Python 3.12
 ```

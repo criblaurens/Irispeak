@@ -414,10 +414,44 @@ class NoraApp:
 
         log("\n  listening. just talk; say nothing and she waits. "
             + ("ctrl-c to stop.\n" if self.args.barge_in else "(barge-in off) ctrl-c to stop.\n"))
+        log("  (the dashboard has a stop listening / start listening button)")
 
+        listening = True
+        last_control_check = 0.0
         try:
             while True:
-                frame = mic.read(0.25)
+                now = time.time()
+                if now - last_control_check >= 0.15:
+                    last_control_check = now
+                    try:
+                        want = self.mind.get_control()
+                    except Exception:
+                        want = listening
+                    if want != listening:
+                        listening = want
+                        if listening:
+                            mic.resume()
+                            mic.drain()
+                            seg = Segmenter(ear, end_silence_ms=self.args.end_silence)
+                            barge = BargeDetector(barge_ear, barge_thresh)
+                            log("  (dashboard) listening resumed")
+                        else:
+                            mic.pause()
+                            mic.drain()
+                            seg = Segmenter(ear, end_silence_ms=self.args.end_silence)
+                            barge = BargeDetector(barge_ear, barge_thresh)
+                            log("  (dashboard) listening stopped")
+
+                if not listening:
+                    # mic is paused; still let any reply that is already under way finish and clear
+                    turn = self.current_turn
+                    if (turn is not None and not turn.cancelled and turn.done.is_set()
+                            and self.tts.is_idle() and not self.player.is_playing()):
+                        self.current_turn = None
+                    time.sleep(0.04)
+                    continue
+
+                frame = mic.read(0.15)
                 if frame is None:
                     continue
                 turn = self.current_turn

@@ -51,6 +51,21 @@ class Mic:
         except Exception:
             pass
 
+    def pause(self):
+        """Actually stop the input stream (macOS mic indicator goes off)."""
+        try:
+            if self.stream.active:
+                self.stream.stop()
+        except Exception:
+            pass
+
+    def resume(self):
+        try:
+            if not self.stream.active:
+                self.stream.start()
+        except Exception:
+            pass
+
     def read(self, timeout: float = 0.25):
         try:
             return self.q.get(timeout=timeout)
@@ -305,6 +320,8 @@ def calibrate(mic: Mic, player: Player, speech: np.ndarray) -> dict:
     leak_mean = rms(np.concatenate(body)) if body else 0.0
     frame_rms = [rms(f) for f in body]
     leak_p95 = float(np.percentile(frame_rms, 95)) if frame_rms else 0.0
+    # an outlier during calibration (a knock, a shout) must not disable barge-in forever
+    leak_p95 = min(leak_p95, 0.125)   # -18 dBFS cap
     # +6 dB above the peak echo, at minimum a soft voice from across the room
     threshold = max(floor * 4.0, leak_p95 * 2.0, 0.008)
     mic.drain_frames(0.1)
