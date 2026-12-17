@@ -65,16 +65,15 @@ def check_tones():
     assert tone_for("joyful", "bored", "steady") == "happy"
     assert safe_tone("furious") == "normal" and safe_tone("happy") == "happy"
     # exactly one of the six native tone markers, built like caramel.py --tone
-    # raw text into Caramel by default: no emotion marker, even when a tone is named
-    assert prompt_for("hey there", "happy") == "hey there"
-    assert prompt_for("hey there", "serious") == "hey there"
-    assert prompt_for("hey there", "shout") == "hey there"
-    # opt-in only: exactly one of the six native tone markers, built like caramel.py --tone
-    assert prompt_for("hey there", "happy", with_tone=True) == "(warm, smiling, cheerful tone)hey there"
-    assert prompt_for("hey there", "normal", with_tone=True) == "hey there"
-    assert prompt_for("hey there", "serious", with_tone=True).startswith("(serious, lower pitched, slow and restrained)hey there")
-    assert prompt_for("hey there", "wistful", with_tone=True) == "hey there"   # never a custom emotion
-    assert prompt_for("hey there", "shout", with_tone=True).count("(") == 1
+    # default: exactly one of the six native tone markers, built like caramel.py --tone
+    assert prompt_for("hey there", "happy") == "(warm, smiling, cheerful tone)hey there"
+    assert prompt_for("hey there", "normal") == "hey there"
+    assert prompt_for("hey there", "serious").startswith("(serious, lower pitched, slow and restrained)hey there")
+    assert prompt_for("hey there", "wistful") == "hey there"        # never a custom emotion
+    assert prompt_for("hey there", "shout").count("(") == 1
+    # with_tone=False is the explicit strip
+    assert prompt_for("hey there", "happy", with_tone=False) == "hey there"
+    assert prompt_for("hey there", "serious", with_tone=False) == "hey there"
     print("tone map + prompt_for: ok")
 
 

@@ -78,7 +78,7 @@ global `esbuild`). Whisper's model downloads once on first warm-up (~150 MB for 
 While the app runs, open **http://127.0.0.1:8765/** (or `open http://127.0.0.1:8765/`) for the
 dashboard. It is served by the mind sidecar and updates live over SSE; it goes away when the app stops.
 
-Other flags: `--voice caramel-2-female|male`, `--tone`, `--tone-prefix` (opt-in: send one of the six native tone markers; default raw text only), `--stt tiny|base|small`, `--steps`
+Other flags: `--voice caramel-2-female|male`, `--tone`, `--no-tone-prefix` (strip the single native tone marker; by default one of the six tones is sent), `--stt tiny|base|small`, `--steps`
 (10 default; 7 fast, 16 max quality), `--no-barge-in`, `--no-calibrate`, `--backchannels`, `--verbose`,
 `--end-silence ms`, `--port`, `--session`, `--reset`.
 
@@ -141,13 +141,13 @@ exist yet; after that the settings file is authoritative.
 sees something like `oh hey! you found me. so what you doing up this late?` as one utterance instead of
 three separate requests.
 
-- **Raw output into Caramel** — by default Caramel receives plain text only: the joined bubbles,
-  punctuation and any native `<p:200>/<p:500>/<p:900>` pause tag. No `(warm, smiling, cheerful tone)`
-  or any other emotion marker is sent, in the CLI or live. `--tone-prefix` is the opt-in: only then does
-  `prompt_for` build one native marker from Caramel's six tones (`normal`, `thinking`, `happy`,
-  `excited`, `serious`, `shout`) exactly like `caramel.py --tone`, `(description)text` (plain for
-  normal); anything outside the six falls back to `normal`. Her mood still shapes the words through the
-  IrisesWeb directive.
+- **Emotion marker: one of the six, once per reply** — by default Caramel receives the native tone
+  marker exactly like `caramel.py --tone`: `(warm, smiling, cheerful tone)I can't believe you remembered.`
+  The single Caramel request carries exactly one tone chosen by `tone_for` from her mood and limited to
+  the six Caramel supports: `normal`, `thinking`, `happy`, `excited`, `serious`, `shout`. `normal` is
+  plain text (Caramel's own definition); any other value falls back to `normal` (never a custom
+  emotion). `--no-tone-prefix` strips the marker entirely (raw text only). Her mood also shapes the
+  words through the IrisesWeb directive.
 - **Native syntax** in Caramel-2 (per https://cloudy.so/caramel and its README): six tone prefixes, two
   voices, natural punctuation, hesitations with no markup ("um", ellipsis, repeated words / stutters),
   the three pause tags `<p:200>`, `<p:500>`, `<p:900>` only, and laughs/breaths that the model adds
@@ -201,10 +201,9 @@ mic ──▶ VAD (webrtcvad + energy floor) ──▶ 420 ms silence (--end-sil
   bit-identical to a full decode (max diff 2e-6).
 - **Tone**: `tone_for(mood_core, mood_word, mood_shift)` maps her feeling onto exactly one of Caramel's
   six tones (joyful → happy/excited, thoughtful/pensive → thinking, sad/mad → serious, scared →
-  thinking/serious, else normal). By default that tone is not sent: Caramel's input is raw text, and the
-  dashboard 'to the mouth' card shows the plain prompt with tone `normal`. Pass `--tone-prefix` to send
-  that one tone as the native marker; `safe_tone` guarantees nothing outside the six ever reaches
-  Caramel either way.
+  thinking/serious, else normal). That one tone is sent as the native marker on the single request and
+  shown in the dashboard 'to the mouth' card (`normal` sends no prefix, as in `caramel.py --tone normal`);
+  `safe_tone` guarantees nothing outside the six ever reaches Caramel. `--no-tone-prefix` strips it.
 - **Loudness**: Caramel's `stream()` bypasses the mastering `generate()` does, so `voice/caramel_tts.py`
   re-creates it in streaming form (`Master`): the same highpass and presence biquads with their state
   carried across chunks, a loudness gain that learns only from speech-bearing chunks (quiet chunks keep
