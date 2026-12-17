@@ -1,352 +1,387 @@
-# Irispeak
+<div align="center">
 
-**The voice distillation of Irises.** Talk to Nora out loud — she hears you, thinks with the Irises
-pipeline, and answers in Caramel-2's voice, all from your own Mac.
+<a href="https://github.com/criblaurens/Irispeak">
+  <img src="docs/assets/irispeak-logo.png" alt="Irispeak" width="360">
+</a>
 
-Irispeak takes [Irises](https://github.com/criblaurens/Irises) /
-[IrisesWeb](https://github.com/criblaurens/IrisesWeb) — the personality layer with a mood that moves,
-gauges, a feeling wheel, clock-driven directives and a hidden status that keeps her consistent — and
-distills it into a real-time voice companion. This is a distillation of the *pipeline*, not of model
-weights: the same persona, affect engine, prompt assembly, envelope contract and safety lexicon drive a
-spoken conversation instead of a chat page. The mouth is [Caramel-2](https://github.com/naklecha/caramel-2),
-the ears are `mlx-whisper`, and everything runs locally on Apple Silicon.
+<b>The voice distillation of Irises.</b><br>
+Irispeak gives Irises a mouth. Her mood, her directives and her mind, spoken out loud through Caramel-2.
 
+<a href="https://irises.criblaurens.com"><b>Try Irises live at irises.criblaurens.com →</b></a><br>
+<a href="https://github.com/criblaurens/Irises"><b>Irises on GitHub →</b></a>
+
+<a href="https://www.apple.com/mac/"><img alt="macOS Apple Silicon" src="https://img.shields.io/badge/macOS-Apple%20Silicon-000000?style=flat-square&logo=apple&logoColor=white"></a>
+<a href="https://www.python.org/"><img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-000000?style=flat-square&logo=python&logoColor=white"></a>
+<a href="https://github.com/naklecha/caramel-2"><img alt="Mouth Caramel-2" src="https://img.shields.io/badge/mouth-Caramel--2-000000?style=flat-square"></a>
+<a href="https://github.com/criblaurens/Irises"><img alt="Mind Irises" src="https://img.shields.io/badge/mind-Irises-000000?style=flat-square"></a>
+<a href="#contributing"><img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-000000?style=flat-square"></a>
+
+<a href="#what-irispeak-is">What Irispeak is</a> &nbsp;·&nbsp;
+<a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+<a href="#voice-syntax">Voice syntax</a> &nbsp;·&nbsp;
+<a href="#the-dashboard">Dashboard</a> &nbsp;·&nbsp;
+<a href="#install">Install</a> &nbsp;·&nbsp;
+<a href="#settings">Settings</a> &nbsp;·&nbsp;
+<a href="#faq">FAQ</a>
+
+</div>
+
+<br>
+
+## What Irispeak is
+
+**Irispeak is the voice distillation of [Irises](https://github.com/criblaurens/Irises).** Irises is an open-source personality layer that gives an AI agent a real mood, a feeling wheel, clock-driven directives and a voice that stays hers. Irispeak takes that exact pipeline and lets you **talk to her out loud**: you speak, she listens, thinks with Irises and answers in a real, human-sounding voice, entirely on your own Mac.
+
+This is a distillation of the *pipeline*, not of model weights. Her persona, affect engine, prompt assembly, envelope contract, safety lexicon and mood-to-tone mapping are the ones from [IrisesWeb](https://github.com/criblaurens/IrisesWeb), vendored unmodified under `mind/pipeline/`. Her mouth is [Caramel-2](https://github.com/naklecha/caramel-2) by Cloudy, a 1.1B open-source text-to-speech model that laughs, hesitates and breathes like a person. Her ears are `mlx-whisper`. Everything runs locally on Apple Silicon, offline except for the mind's LLM provider.
+
+You can meet Irises first in her own shape at **[irises.criblaurens.com](https://irises.criblaurens.com)**, and read her full story in the **[Irises repository](https://github.com/criblaurens/Irises)**. Irispeak is what she sounds like when she gets a voice.
+
+<table>
+<tr>
+<td width="33%" valign="top">
+<b>A real mind, not a chat wrapper</b><br>
+The Irises affect engine runs every turn: six gauges, the Willcox feeling wheel, mood shift, circadian clock, familiarity band, hook kill switch, and code-compiled directives. Her weather is visible in the dashboard and shapes how she talks.
+</td>
+<td width="33%" valign="top">
+<b>A real voice, not a screen reader</b><br>
+Caramel-2 on MLX: 48 kHz, streaming, two voices, six tones, native pause tags, hesitations and stutters. Streaming starts speaking in about a third of a second; one request per reply keeps the whole line in one continuous take.
+</td>
+<td width="33%" valign="top">
+<b>One screen, nothing hidden</b><br>
+The dashboard is a single IrisesWeb-style glass console: conversation, her weather, this turn, the exact text Caramel receives, every log line, and the machine readouts. No page scrolling, no black boxes.
+</td>
+</tr>
+<tr>
+<td width="33%" valign="top">
+<b>It hears you, then it interrupts</b><br>
+VAD endpointing, Whisper transcription, speaker-leak calibration and barge-in: speak while she talks and she stops on a 40 ms fade. <code>stop listening</code> really pauses the microphone input stream.
+</td>
+<td width="33%" valign="top">
+<b>Any OpenAI-compatible provider</b><br>
+OpenRouter, DeepSeek, OpenAI, Groq, Together, Fireworks, a local Ollama or LM Studio endpoint, or any custom base URL. Model, API key, temperature and token cap are editable live from the dashboard; the key is stored locally at 0600 and never logged.
+</td>
+<td width="33%" valign="top">
+<b>Strict about what Caramel hears</b><br>
+A last-mile syntax gate allows only what Caramel-2 natively understands: plain words, its supported punctuation, number words and the three native pause tags. Tone is passed as one of its six tone names. No unsupported markup ever reaches the model.
+</td>
+</tr>
+</table>
+
+> [!NOTE]
+> **Speech is local, the mind is a call.** Caramel-2 and Whisper run on your Mac with no network. The Irises mind calls the OpenAI-compatible provider you configure (OpenRouter by default, using a key already on the machine or one you paste into the dashboard). Point it at a local endpoint and the whole loop is offline.
+
+## How it works
+
+One reply is a loop through four parts.
+
+```text
+you ──▶ mic ──▶ VAD endpoint ──▶ Whisper ──▶ mind sidecar ──▶ OpenAI-compatible provider
+                                                │  (Irises pipeline: persona, affect, clock, directives,
+                                                │   envelope reader, status → state)
+                                                ▼
+                       one reply = one text (bubbles joined with . ... ? !)
+                                                │
+                       strict gate (caramel_safe) + tone name from her mood
+                                                ▼
+                         Caramel-2 (MLX, 48 kHz, streaming 320 ms chunks)
+                              Master EQ + speech-only gain + soft-knee limiter
+                                                ▼
+                          Player ──▶ speakers  ·  barge-in watches every mic frame
 ```
-you ──▶ mic (VAD) ──▶ whisper ──▶ mind (Irises pipeline) ──▶ sayify ──▶ Caramel-2 ──▶ speakers
-                                     ▲                                              │
-                                     └──── affect state ← status ← her reply ──────┘
+
+### The mind
+
+`mind/bridge.ts` runs as a tiny local HTTP + SSE sidecar on `127.0.0.1:8765`. It imports the Irises pipeline from `mind/pipeline/` (a verbatim copy of the IrisesWeb modules, see [Credits](#credits)) and adapts only the mouth:
+
+- **Persona** — the Irises character, named Nora for the spoken app, with her full weather (no public-demo mask) because this is her own machine.
+- **Speaking rules** — Irises' IELTS-band-five English and grammar slips stay; the typing artefacts go. No shorthand, emoji, typos, caps, stretched letters or digits. Numbers are words.
+- **Caramel syntax** — she is taught Caramel-2's native habits: `<p:200>`/`<p:500>`/`<p:900>` pause tags, hesitation written as it is said (`um`, `...`, repeated words), never a written laugh or breath (Caramel adds those itself), and never stage directions or tags.
+- **Environment** — the public-demo hermes, visitor budget and install pitch are dropped; the tool contract is replaced by plain spoken replies.
+- **State** — `POST /turn` streams a JSON envelope (`confidence_level`, `tool_calls`, `bubbles`, `status`). The bridge reads bubbles out as they complete, emits `bubblesdone` the moment the array closes, and updates her affect state from `status` with IrisesWeb's own rules: `advanceAffect`, `pushHook`, `meta_prompt` as note, intent, turns.
+
+The weather she carries into each reply drives `tone_for()` — `joyful → happy/excited`, `thoughtful/pensive → thinking`, `sad/mad → serious`, `scared → thinking/serious`, else `normal` — and the chosen **tone name** is passed to Caramel's own engine as its `style` argument. The exact conditioning for that tone is Caramel's code path, the same one `caramel.py --tone happy` uses.
+
+### The mouth
+
+`voice/caramel_tts.py` drives Caramel-2 through MLX. `Voice.stream()` generates in 320 ms chunks; chunked vocoder decoding is bit-identical to a full-utterance decode (max difference 2e-6). A streaming `Master` recreates what `generate()` does to a finished file:
+
+- the same 72 Hz highpass and +1 dB 2.7 kHz presence biquad, state carried across chunks;
+- a loudness gain fed only by speech-bearing chunks, so a quiet pause never raises the hiss;
+- a soft-knee limiter (linear below 0.78, ceiling 0.93) instead of a global saturator.
+
+The result lands at −16.0 to −16.3 LUFS, matching mastered `generate()` output.
+
+### One request per reply
+
+The Irises bubbles are **not** sent to Caramel one by one. `readPartial` reads them as they stream in, and when the `bubbles` array closes the bridge emits `bubblesdone`. `sayify()` cleans each bubble, `join_bubbles()` closes every boundary with punctuation chosen from what the bubble is doing (`?` question, `!` exclamation/interjection, `...` soft sound or trailing off, `.` plain statement), and the whole reply goes to Caramel as **one** request.
+
+```text
+bubbles:  "oh hey"  "you found me"  "so what you doing up this late?"
+joined:   oh hey! you found me. so what you doing up this late?
 ```
 
-## What's in it
+`--say`, `--text`, `--hear` and live conversation all share the same path. `--tone` on the CLI picks one of the six tones for `--say`; live picks it from her mood. The CLI labels it by name only — `[caramel · happy] <text>` — and never prints a tone descriptor.
 
-- **Mind** — the Irises pipeline, vendored unmodified in `mind/pipeline/` from IrisesWeb: persona and
-  status contract, the affect engine (six gauges, feeling wheel, mood shift, directives), circadian
-  clock, familiarity band, hook kill switch, streaming envelope reader (`readPartial`), crisis lexicon,
-  and the usage normaliser. `mind/bridge.ts` adds only the spoken adaptation (her name is Nora, she is on
-  your own machine so her weather is real and unmasked, the typing rules become speaking rules).
-- **Mouth** — Caramel-2 via MLX: 48 kHz, streaming in 320 ms chunks, six tones, two voices, a streaming
-  conditioner (`Master`) that mirrors Caramel's own mastering (72 Hz highpass, +1 dB 2.7 kHz presence,
-  speech-only loudness gain, soft-knee limiter), and `sayify()` to turn Irises's written bubbles into
-  words a mouth can say. **One Caramel request per reply**: her bubbles are joined into a single
-  utterance, each boundary closed with `?`, `!`, `...` or `.`.
-- **Ears** — mlx-whisper (`base` by default), VAD endpoint detection, barge-in, crisis-aware turn plan.
-- **Dashboard** — one local page at `http://127.0.0.1:8765/`: the conversation, her weather (mood word,
-  core, shift, all six gauges, directive), this turn (intent, shape, hook, confidence, looseness, her
-  note), **to the mouth** (the exact text Caramel tokenises), the machine (clock, cycle, model, tokens,
-  cost), **settings**, and **all the logs**.
+### The ears
 
-## Quick start
+- **Endpointing** — `webrtcvad` plus an energy floor measured at start-up; 420 ms of quiet ends your turn (tunable with `--end-silence`). 240 ms of pre-roll is kept so the first syllable is not clipped.
+- **Transcription** — `mlx-whisper` base by default (`--stt tiny|base|small`); quiet mic input is normalised before it is handed to Whisper.
+- **Barge-in** — at start-up the app records the room, plays `assets/calibration.wav` once and measures how loud her own voice leaks into the mic. The barge threshold sits 6 dB above the p95 leak (capped so one loud knock cannot disable it). While her speech plays, 150 ms of sustained speech above that threshold fades her out over 40 ms, drops queued audio, and the onset frames become your next utterance. Headphones make interruption effortless; `--no-barge-in` turns it off.
+- **Stop listening** — the dashboard button does not just mute a flag: it pauses the input stream (`Mic.pause()`), drops the current utterance and disarms barge-in while any in-flight reply finishes. `start listening` resumes the stream and resets the segmenter.
 
-Requirements: Apple Silicon Mac, ~5 GB free, `uv`, `ffmpeg`, Node 20+ (only to run the small sidecar and
-rebuild it), and Caramel-2 installed beside this repo (its weights are ~2.2 GB, not committed here).
+### Strict syntax gate
+
+Everything handed to Caramel goes through `caramel_safe()` and then `assert_caramel_supported()`:
+
+- allowed text: ASCII letters, spaces, `. , ' ? !`, numbers written as words, and exactly `<p:200>`, `<p:500>`, `<p:900>`;
+- everything else — quotes, brackets, markdown, colons, semicolons, hyphens, digits, emoji, other tags — is removed before the gate;
+- runs of `??`/`!!` collapse, ellipses cap at `...`, written laughs (`haha`, `hehe`) are dropped;
+- filler sounds Caramel garbles (`hmm`, `hm`, `mhm`, `mmm`, `umm`, `err`, `ugh`) are normalised to the supported `um`;
+- `assert_caramel_supported()` validates the final text and raises rather than ever sending something unsupported.
+
+The Irises prompt was tightened to the same list: punctuation is exactly the five marks above (plus three-dot ellipsis), numbers are words, pause tags are allowed and only those, and the sound-word list is the safe one (`um, uh, oh, well, wait, ah, eh`).
+
+## Voice syntax
+
+What Caramel-2 natively understands, and what Irispeak uses:
+
+| | what to write | how Irispeak handles it |
+|---|---|---|
+| **Tone** | the six native tones: `normal`, `thinking`, `happy`, `excited`, `serious`, `shout` | `--tone` on the CLI (`--say`), or `tone_for(mood)` live; passed as the tone name, one per reply |
+| **Pause inside a bubble** | `<p:200>`, `<p:500>`, `<p:900>` only | allowed by the gate and taught in the prompt; a trailing tag on a bubble is dropped so the joined boundary punctuation carries the beat |
+| **Hesitation** | no markup: `um`, `uh`, a trailing `...`, a repeated word (`I... I think so`) | written naturally, preserved |
+| **Laughs and breaths** | never written — Caramel adds them when a line calls for them | prompt forbids `haha`/`*laughs*`/`(sighs)`; written laughs are stripped at the gate |
+| **Punctuation** | comma, period, question mark, exclamation mark, apostrophe, three dots | the only marks the gate lets through |
+| **Numbers and letters** | weakest spot (about 1 in 10 wrong) | digits are converted to words before the gate (`3:30` → `three thirty`) |
+| **Long replies** | source of most word errors | replies are 1–3 short bubbles, joined into one compact request |
+| **Voices** | `caramel-2-female` (default), `caramel-2-male` | `--voice` |
+
+Caramel-2's six tones are outcomes of its own `STYLES` table: `--tone happy` is Caramel's name for one row of that table. Irispeak never writes that row's text itself — it hands over the tone **name**, exactly as `caramel.py --tone happy` does.
+
+## The dashboard
+
+![Irispeak dashboard](docs/assets/dashboard.jpg)
+
+One page, no page scroll, in the IrisesWeb language: creme paper, warm ink, one blue accent, liquid-glass windows with sharp corners, specular rims and sheen, and the same local DM Sans, Inter and Geist Mono fonts (vendored in `assets/fonts`).
+
+- **her weather** — mood word, coloured wheel core, shift, six gauges (mood, anxiety, warmth, social battery, patience, rapport), the compiled directive, and the green mono readout `>> mood: word / core / shift`.
+- **this turn** — big confidence number with readout label and meter, intent, turn shape, hook, epistemic trigger, looseness, bubble cap, and her note to herself.
+- **to the mouth** — the exact gated text Caramel gets for the last replies, with the tone name and length. (Dashboard data like gauges and mood never goes to Caramel.)
+- **logs** — every line the app prints forwarded over `POST /log`, plus the mind's own lines: per-turn first-token / first-bubble / total timings, provider errors, settings saves, listening control. Ring buffer of 700 lines, live over SSE, and included in a new page's snapshot.
+- **the machine** — clock, cycle day/load, familiarity, turns, model, first-bubble and full-reply times, tokens and cost.
+- **conversation** — IrisesWeb's round chat card: your bubbles in blue on the right, hers in grey on the left, a three-dot thinking bubble, and a voice pill with a **live audio-wave canvas** that stays calm while listening, livens while thinking and fills while she speaks.
+- **header** — status pill (`listening` / `thinking` / `speaking` / `paused`), clock, live indicator, **stop listening / start listening**, and **settings** (opens as a glass modal; Esc or × closes).
+
+The layout fits without scroll at 1440×900, 1512×982 and 1280×800; below 1020 px wide it falls back to a scrollable stack for phones.
+
+## Install
+
+### Requirements
+
+| | |
+|---|---|
+| **Mac** | Apple Silicon (M1 and later). Built and measured on an M2, 16 GB. |
+| **Disk** | ~5 GB free (Caramel-2 weights are ~2.2 GB). |
+| **Tools** | [`uv`](https://docs.astral.sh/uv/), `ffmpeg` (`brew install ffmpeg`), Node 20+ to run the sidecar. |
+| **Python** | 3.12, created in `.venv` by `uv`. |
+| **Network** | Only for the first install and for the mind's LLM provider. Speech runs offline. |
+
+### 1. Irispeak
 
 ```bash
-# 1. this repo
 git clone https://github.com/criblaurens/Irispeak.git
 cd Irispeak
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
+```
 
-# 2. Caramel-2 once (if you don't have it): ../caramel-2 with weights/
+`mind/bundle.mjs` is committed, so no build step is needed to run. After editing `mind/bridge.ts`, run `./build.sh` (uses a local `esbuild`, or `npm install` first; a global `esbuild` works too).
+
+### 2. Caramel-2 (one time)
+
+Irispeak expects Caramel-2 beside it at `../caramel-2` with weights downloaded. The model is not bundled here.
+
+```bash
 git clone https://github.com/naklecha/caramel-2.git ../caramel-2
 cd ../caramel-2
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 .venv/bin/hf download naklecha/caramel-2 config.json tokenizer.json model.safetensors vocoder.safetensors voices.safetensors --local-dir weights
 cd ../Irispeak
+```
 
-# 3. run
+Put Caramel-2 anywhere else and point at it with `CARAMEL_ROOT=/path/to/caramel-2`. Whisper's model downloads once on the first warm-up (about 150 MB for `base`).
+
+### 3. Run
+
+```bash
 ./run.sh
 ```
 
-`./run.sh` starts the mind sidecar, loads Caramel-2, warms Whisper, calibrates the mic/speaker, and
-listens. First start takes ~8–10 s. Caramel-2 can live anywhere via `CARAMEL_ROOT=/path/to/caramel-2`.
-`mind/bundle.mjs` is committed, so Node only needs to be present to run it; after editing
-`mind/bridge.ts` run `./build.sh` (uses `node_modules/.bin/esbuild`, or `npm install` to get it, or a
-global `esbuild`). Whisper's model downloads once on first warm-up (~150 MB for `base`).
+The first start takes about 8–10 seconds: sidecar, Caramel-2 load (1.3–1.9 s), Whisper warm-up, and a 1-second microphone/speaker calibration. Then just talk.
 
-## Run it
+Open **http://127.0.0.1:8765/** for the dashboard while the app runs; it disappears when you stop the app. `Ctrl-C` says bye cleanly.
 
-```bash
-./run.sh                       # live: just talk; she answers; you can cut in
-./run.sh --text                # type instead of talk (no microphone needed)
-./run.sh --say "hey, it is on" # mouth only, writes generations/
-./run.sh --hear you.wav --out reply.wav   # recorded utterance in, her reply wav out (no playback)
-./run.sh --model qwen/qwen3.7-flash       # faster mind, less of her character
-```
+### Flags
 
-While the app runs, open **http://127.0.0.1:8765/** (or `open http://127.0.0.1:8765/`) for the
-dashboard. It is served by the mind sidecar and updates live over SSE; it goes away when the app stops.
+| flag | what it does |
+|---|---|
+| `--say "text"` | TTS only, no mind, no ears. Writes `generations/say-…wav` or `--out`. |
+| `--hear in.wav --out out.wav` | Recorded utterance in, her gated reply audio out (no playback). |
+| `--text` | Typed conversation instead of the microphone. |
+| `--voice caramel-2-female\|caramel-2-male` | Voice. Default female. |
+| `--tone normal\|thinking\|happy\|excited\|serious\|shout` | Tone for `--say`; live turns take the tone from her mood. |
+| `--stt tiny\|base\|small` | Whisper size. Base is the default. |
+| `--steps N` | Caramel flow steps. Default 10; 7 is faster, 16 is max quality. |
+| `--model ID` | Seeds the default model when no `state/settings.json` exists yet. |
+| `--no-barge-in` | Turn-taking only; do not listen while she speaks. |
+| `--no-calibrate` | Skip speaker-leak calibration. |
+| `--end-silence MS` | Quiet needed to end your turn. Default 420 ms. |
+| `--backchannels` | Play a short "mm-hmm" while she thinks (off by default; read as glitches). |
+| `--verbose` | Adds STT timing lines to the logs. |
+| `--port N` | Sidecar port. Default 8765. |
+| `--reset` | Clear the conversation before starting. |
 
-Other flags: `--voice caramel-2-female|male`, `--tone normal|thinking|happy|excited|serious|shout` (for `--say`), `--stt tiny|base|small`, `--steps`
-(10 default; 7 fast, 16 max quality), `--no-barge-in`, `--no-calibrate`, `--backchannels`, `--verbose`,
-`--end-silence ms`, `--port`, `--session`, `--reset`.
+## Settings
 
-## Dashboard
+Open **settings** in the dashboard header. It talks only to the local sidecar.
 
-One screen, no page scrolling, styled after IrisesWeb: creme paper, warm ink, one blue accent, the same
-liquid-glass windows (sharp corners, specular rim, sheen) and the local DM Sans / Inter / Geist Mono fonts
-(vendored in `assets/fonts`). Columns adapt down to ~1280x800; below 1020px width it falls back to a
-scrollable stack for phones.
+- **provider** presets fill the base URL: OpenRouter (default), DeepSeek, OpenAI, Groq, Together, Fireworks, Ollama (`http://127.0.0.1:11434/v1`), LM Studio (`http://127.0.0.1:1234/v1`), or any custom OpenAI-compatible endpoint.
+- **api key** — saved to `state/settings.json` with mode `0600`. It is never returned by `/settings`, never shown again, never logged, and sent only to the base URL you chose. Leave the field blank to keep the saved key; tick *clear saved key* to remove it. Without a saved key, the bridge falls back to environment variables (`OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, `TOGETHER_API_KEY`) or a sibling `../IrisesWeb/.dev.vars` / `.env` if present; the form shows which source is in use. Local endpoints need no key.
+- **model** — type it or press *load models* to fetch `{baseUrl}/models` with your key.
+- **temperature / max tokens** — sent on every turn. Saved settings apply to the **next turn**; no restart.
 
-- **her weather** (glass) — mood word, coloured wheel core, shift, the six gauges (mood, anxiety, warmth,
-  social battery, patience, rapport), and the compiled directive truncated to two lines, with the
-  IrisesWeb-style green mono readout `>> mood: word / core / shift`.
-- **this turn** (glass) — big confidence number with its readout label and GSM-green meter, intent, turn
-  shape, hook, epistemic trigger, looseness, bubble cap, and her note to herself.
-- **to the mouth** (glass, scrolls inside) — the exact prompt string Caramel tokenises for the last four
-  replies (one joined prompt per reply), latest first, with its tone and length.
-- **logs** (glass, fills the middle) — **all the logs**: every line the app prints, forwarded over
-  `POST /log`, plus the mind's own lines (per-turn timings, provider errors, settings saves, listening
-  control). Ring buffer of 700 lines, live over SSE, and included in a page's initial snapshot.
-- **the machine** (glass) — clock, cycle, familiarity, model, first-bubble / full-reply times, tokens, cost.
-- **nora chat card** (the round card on the right) — the conversation with iMessage-like bubbles:
-  you in blue on the right, her in grey on the left, three-dot thinking bubble. At the bottom sits the
-  voice pill: a **live audio-wave canvas** (calm while listening, livelier while thinking, full while she
-  speaks) plus a status dot.
-- **header controls** — `stop listening` / `start listening` (see below), status pills (listening /
-  thinking / speaking / paused, clock, live), and `settings` which opens the settings window as a glass
-  modal (backdrop blur; Esc or × closes).
-- **stop listening** — the header button calls `POST /control`. The bridge holds the desired state and
-  pushes `control` events; the app polls it every 150 ms, and on stop it actually pauses the microphone
-  input stream (`Mic.pause()`, the macOS mic indicator goes off), drops the current utterance, disarms
-  barge-in and lets any reply already in flight finish. On start it resumes the stream, resets the
-  segmenter and logs the change to the logs panel. It starts enabled each run.
+The default is OpenRouter `deepseek/deepseek-v4.1-flash-1017` at temperature 1.0, max 500 tokens. Voice settings (`--steps`, `--voice`, `--stt`, mic/barge options) stay on the CLI.
 
-## Settings (provider, model, key)
+## Models and latency
 
-Open **settings** on the dashboard. It talks only to `127.0.0.1:8765`.
-
-- **provider** presets fill the base URL: OpenRouter, DeepSeek, OpenAI, Groq, Together, Fireworks,
-  Ollama (local), LM Studio (local), or any custom OpenAI-compatible endpoint.
-- **api key** — typed into the password field and saved to `state/settings.json` with mode `0600`.
-  It is **never** returned by `/settings`, never shown again, never logged, and never sent anywhere
-  except the provider base URL you chose. Leave the field blank to keep the saved key; tick *clear
-  saved key* to remove it. Without a key saved here, `effectiveKey()` falls back to env vars
-  (`OPENROUTER_API_KEY`, `DEEPSEEK_API_KEY`, `OPENAI_API_KEY`, `GROQ_API_KEY`, `TOGETHER_API_KEY`) or a
-  sibling `../IrisesWeb/.dev.vars` / `.env` if present; the dashboard shows which source is in use.
-- **base url + model** — any OpenAI-compatible `/chat/completions` streaming endpoint. *load models*
-  fetches `{baseUrl}/models` with your key and populates the picker.
-- **temperature / max tokens** — sent on each turn. Saved settings apply to the **next turn**; no
-  restart needed.
-
-Only the mind's provider calls use these settings. Voice flags (`--steps`, `--voice`, `--stt`, mic and
-barge options) stay on the command line. `--model` seeds the model when `state/settings.json` does not
-exist yet; after that the settings file is authoritative.
-
-## What Caramel actually receives
-
-**One request per reply**: `text = join_bubbles([sayify(b) for b in bubbles])`, then
-`prompt_for(text, tone)`. Each bubble boundary becomes punctuation (`.`, `...`, `?`, `!`), so Caramel
-sees something like `oh hey! you found me. so what you doing up this late?` as one utterance instead of
-three separate requests.
-
-- **Tone is passed as a tone name, never as prompt text** — we hand Caramel's own engine one of its six
-  tone names (`normal`, `thinking`, `happy`, `excited`, `serious`, `shout`) through the same `style`
-  parameter `caramel.py --tone happy` uses. Irispeak never writes, prepends, prints or validates any
-  tone text; whatever tone conditioning Caramel does internally is Caramel's own code path. The CLI
-  prints only the gated text (`[caramel] …`), and live turns pick the tone name from her mood via
-  `tone_for`; `safe_tone` enforces the six.
-- **Native syntax** in Caramel-2 (per https://cloudy.so/caramel and its README): six tone prefixes, two
-  voices, natural punctuation, hesitations with no markup ("um", ellipsis, repeated words / stutters),
-  the three pause tags `<p:200>`, `<p:500>`, `<p:900>` only, and laughs/breaths that the model adds
-  itself with nothing in the text asking for them. Anything else (`<p:300>`, digits, emoji, markdown,
-  shorthand, colons, `*laughs*`) is not native.
-- **The Irises prompt teaches her that syntax** (`HOW_YOU_SPEAK` in `mind/bridge.ts`): pause tags inside a
-  bubble are allowed and explained (only those three), hesitations are written as said, she is told
-  never to write a laugh, breath or stage direction, and digits remain words except inside a tag.
-- **Strict last-mile gate (`caramel_safe`)** — the text part of every request is re-checked right before
-  it reaches Caramel (in `prompt_for` and again at the top of `Voice.stream`), so only supported syntax
-  can pass: ASCII letters, spaces, `. , ' ? !`, numbers written as words, and exactly the three pause
-  tags `<p:200>`, `<p:500>`, `<p:900>`; hyphens, doubled `??`/`!!`, quotes, brackets, markdown, colons,
-  digits and every other symbol are removed. Filler sounds Caramel garbles (`hmm`, `mhm`, `umm`, `ugh`,
-  `ha ha`) are normalised to the supported `um` or dropped, and the Irises prompt only offers safe sound
-  words (`um, uh, oh, well, wait, ah, eh`). `assert_caramel_supported()` then validates the **complete**
-  string handed to the model — an optional single prefix that must be one of caramel.py's own `STYLES`
-  entries, plus text from that allowlist — and raises if anything else is present. The only thing added
-  after the gate is that one native tone prefix. Other tags, brackets, markdown, quotes, colons, digits and all
-  other symbols are stripped there. The dashboard still shows her true mood/weather and per-turn
-  readouts; that data never goes into Caramel's input beyond the one tone marker.
-- **sayify** removes what is not native: digits become words, shorthand/typos/stretched letters expand,
-  emoji/markdown disappear, parentheses and colons become commas; the three pause tags are protected
-  and normalised (`<P: 500>` → `<p:500>`), every other `<...>` is stripped, and a final pass keeps only
-  `A-Za-z0-9 , . ' ? !` and spaces. A pause tag trailing a bubble is dropped so the joined boundary
-  punctuation carries the beat.
-- **Unknown emotions** — Caramel has six native tones and nothing else. IrisesWeb first collapses any
-  unknown feeling word to one of its six cores; `tone_for` maps every core to a native tone, and an
-  unrecognised core or tone falls through `safe_tone` to `normal`. A custom descriptor in parentheses
-  would technically be read as text (not native), so it is not used by default.
-- **Everything else** is fixed per bubble: voice `caramel-2-female`, seed 697, steps 10 (7 was the
-  repo's fast-stream default; 10 scored better on DNSMOS, 16 available via `--steps 16`), schedule
-  `cosine125_180`, plus the baked voice reference in `weights/voices.safetensors`.
-
-A real example: LLM bubble `"omggg sooo happy for u, 20 minutes?!"` → `sayify` →
-`"oh my god so happy for you, twenty minutes?!"` → mood joyful → `happy` →
-`(warm, smiling, cheerful tone)oh my god so happy for you, twenty minutes?!`.
-
-## How a live turn runs
-
-```
-mic ──▶ VAD (webrtcvad + energy floor) ──▶ 420 ms silence (--end-silence) ──▶ whisper-base
-                                                                                  │
-              POST /turn ──▶ mind sidecar (Node, 127.0.0.1:8765) ──▶ Irises prompt ──▶ provider
-                              │  SSE: turn → bubble(s) as the JSON completes → meta → done
-                              ▼
-            sayify(bubble) → TTS worker thread (Caramel-2 streaming) → Master → 48 kHz chunks
-                              │
-                              ▼
-            Player (10 ms blocks) ──▶ speakers; barge-in watches every mic frame meanwhile
-```
-
-- **Backchannels** (off by default): five short sounds in `assets/backchannels/` ("yeah?", "right",
-  "really?", "okay", "oh wow"). They were originally played the moment your sentence ended, but short
-  TTS fragments read as glitches and got cut off when her first word arrived. Pass `--backchannels` to
-  re-enable.
-- **One request per reply**: `readPartial` reads the bubbles out of the JSON as they arrive; the moment
-  the `bubbles` array closes (the bridge emits a `bubblesdone` event, before the status object has
-  finished streaming) the whole reply is sent to Caramel **once**. No per-bubble requests any more.
-  `join_bubbles()` closes each bubble with punctuation chosen from what it is doing — `?` for a
-  question, `!` for an exclamation or interjection, `...` for a soft sound like "hmm" or trailing off,
-  `.` for a plain statement — keeping any mark the bubble already has. Caramel then handles the pauses
-  and intonation in one continuous take. Caramel streams 320 ms chunks; chunked decoding with state is
-  bit-identical to a full decode (max diff 2e-6).
-- **Tone**: `tone_for(mood_core, mood_word, mood_shift)` maps her mood onto exactly one of Caramel's six
-  tone names (joyful → happy/excited, thoughtful/pensive → thinking, sad/mad → serious, scared →
-  thinking/serious, else normal), and that name is passed to Caramel's engine. The dashboard shows the
-  name; no tone text is written by Irispeak.
-- **Loudness**: Caramel's `stream()` bypasses the mastering `generate()` does, so `voice/caramel_tts.py`
-  re-creates it in streaming form (`Master`): the same highpass and presence biquads with their state
-  carried across chunks, a loudness gain that learns only from speech-bearing chunks (quiet chunks keep
-  the gain, so hiss is never amplified), and a soft-knee limiter (linear below 0.78, approaching 0.93).
-  Output lands at −16.0 to −16.3 LUFS, matching mastered `generate()`.
-- **Barge-in**: at startup the app records the room, plays `assets/calibration.wav` and measures how
-  loud her voice leaks into the mic. The threshold is 6 dB above the p95 leak. While her speech plays,
-  150 ms of sustained user speech above the threshold cuts her off with a 40 ms fade, drops queued
-  bubbles, and the onset frames become the next utterance. Her backchannel is tagged separately so its
-  echo never cuts a turn. There is no real echo cancellation: **headphones** make interruption reliable;
-  on built-in speakers talk close and a little louder, or use `--no-barge-in`.
-- **State**: `POST /turn` JSON + SSE from the sidecar. No database; one in-memory `AffectState` per
-  session id (fresh each run unless `--session`). `finishTurn` mirrors IrisesWeb's `finishChatTurn`:
-  `advanceAffect`, `pushHook`, `meta_prompt` carried as note, intent, turns.
-
-## What is Irises's and what was adapted
-
-`mind/pipeline/` is a verbatim copy of the following IrisesWeb modules (commit `edfbf83`, verified
-byte-identical; see `mind/pipeline/README.md`):
-
-| from IrisesWeb | used for |
-| --- | --- |
-| `worker/prompt/persona.ts` | `PERSONA`, the character and her instincts |
-| `worker/prompt/system.ts` | `STATUS_CONTRACT`, `SAFETY`, `TURN_FRAME` |
-| `shared/{affect,compile,clock,familiarity,hooks,wheel}.ts` | gauges, mood shift, directives, clock, familiarity, hook kill switch, feeling vocabulary |
-| `shared/envelope.ts` | `readPartial` + `parseEnvelope` |
-| `shared/canned.ts` | floor line when the model fails |
-| `shared/limits.ts`, `worker/llm.ts` | usage types and `normalizeUsage` |
-| `worker/safety.ts` | crisis check (adds the Careful block and kills jokes) |
-
-The voice adaptation lives only in `mind/bridge.ts`:
-
-- **Name and mask** — she is Nora, and on her own machine her full weather shows (`compileAffect` with
-  the `close` band; no `demoFace` mask).
-- **How she talks** — `HOW_YOU_SPEAK` replaces `HOW_YOU_WRITE`: no shorthand, typos, emoji, caps,
-  stretched letters, colons or digits. Numbers and dates are written as words because Caramel misreads
-  digits. Bubbles stay short.
-- **Where she is** — `DEMO_CONTEXT` and `TOOL_DOC` are dropped; no hermes, no install pitch, no visitor
-  budget. `REPLY_FORMAT` keeps all four keys; `tool_calls` is always `null`.
-- **Tail** — same shape as `buildTail` (`## Right now`, weather, first-turn note, quiet, Careful, drift
-  anchor, last-step reread, `<their_message>` fence, JSON anchor) with spoken wording.
-- **Transport** — a generic OpenAI-compatible streaming client in the bridge replaces the fixed
-  OpenRouter/DeepSeek client, so any provider/model/key chosen on the dashboard works.
-
-## Measured on this M2 / 16 GB (2026-12-17)
+Measured on this M2 / 16 GB:
 
 | piece | measured |
-| --- | --- |
+|---|---|
 | Caramel-2 load | 1.3–1.9 s, once per process |
 | Caramel stream first sound | ~0.3–0.5 s at 10 steps |
 | Caramel speed | ~0.8× realtime streaming; no simulated playback starvation at 7 or 10 steps |
 | Caramel memory | 1.54 GB peak |
-| whisper-base on an utterance | 0.11–0.83 s (usually ~0.15–0.3 s), `tiny` ~2× faster |
-| mind first bubble (`meta.firstBubbleMs`) | 0.99–1.46 s on default `deepseek/deepseek-v4.1-flash-1017`; 1.4–2.0 s on deepseek-v4-flash (cached) |
-| mind total | 2.0–3.0 s; ≈$0.0002–$0.0007/turn on OpenRouter |
-| endpoint wait | 420 ms of quiet (`--end-silence`) |
-| **end of your speech → her first sound** | **≈ 2.0–3.2 s** (single request waits for the bubbles array to close) |
-| barge-in fade | 40 ms |
-| streaming steps (DNSMOS, 3 lines) | 7: OVRL 2.03 / BAK 2.87 · **10: 2.39 / 3.58** · 16: 2.18 / 3.45 · mastered generate 16: 2.02 / 3.41 |
-| streamed loudness | −16.0 to −16.3 LUFS, peak −0.6 dBFS (matches mastered −16.0) |
+| Whisper-base on an utterance | 0.11–0.83 s (usually ~0.15–0.3 s); `tiny` is ~2× faster |
+| Mind first token | 0.9–1.9 s on deepseek-v4.1-flash-1017 |
+| Mind total | 1.9–3.0 s; ≈ $0.0002–$0.001 per turn on OpenRouter |
+| Endpoint wait | 420 ms of quiet (`--end-silence`) |
+| **End of your speech → her first sound** | **≈ 2.0–3.2 s** (one request per reply waits for the bubbles array to close) |
+| Barge-in fade | 40 ms |
+| Loudness | −16.0 to −16.3 LUFS, peak −0.6 dBFS (matches mastered `generate()` at −16.0) |
+| Streaming steps (DNSMOS, three lines) | 7: OVRL 2.03 / BAK 2.87 · **10: 2.39 / 3.58** · 16: 2.18 / 3.45 |
 
-Provider latency varies by model; OpenRouter's streamlake route for old deepseek-v4-flash once timed
-out during a long chat, which is why the bridge now talks straight to the configured endpoint with a
-20 s first-byte timeout. `--model qwen/qwen3.7-flash` is faster (~0.5–0.9 s first token) but noticeably
-plainer; `deepseek-v4.1-flash-1017` is the default.
+Provider latency varies by model. `--model qwen/qwen3.7-flash` is faster (0.5–0.9 s first token) but noticeably plainer. Long replies are Caramel-2's weakest spot, which is why Irispeak replies stay short and bubble-sized.
 
-## Limits and known rough edges
+## Privacy and security
 
-- **Not offline overall.** Ears and mouth are local; the mind needs network and a provider key unless
-  you point it at a local endpoint (Ollama / LM Studio — base url `http://127.0.0.1:11434/v1` or
-  `:1234/v1`, key not needed). A model that does not support JSON mode will have `response_format`
-  dropped once automatically, but the envelope parser then depends on the model returning JSON anyway.
-- **Latency is dominated by the provider's time-to-first-token.** Backchannels are off, so the gap is
-  silent; lower `--end-silence` or `--stt tiny` to shave a little.
-- **Echo / barge-in** — as above, headphones recommended; `--no-barge-in` is the fallback.
-- **Your turn ends at a 420 ms pause.** Natural pauses mid-thought may split a sentence; say "no, wait"
-  and she takes the rest as a new turn.
-- **No memory across runs.** State lives in memory in the sidecar; restart starts a fresh conversation.
-- **English only**, like Caramel-2.
-- **Sidecar lifecycle**: spawned and stopped by the app; logs in `state/mind.log`. If killed with
-  `-9`, the sidecar can linger — `pkill -f mind/bundle.mjs`.
-- The "distillation" is of the Irises *pipeline and persona*, not a model-weights distillation.
+- **Speech stays on the Mac.** Caramel-2 and Whisper run offline through MLX. No audio leaves the machine.
+- **The mind is your provider call.** The conversation text (the Irises prompt tail plus the joined reply) goes to the OpenAI-compatible base URL configured in settings, and nowhere else.
+- **The API key** lives only in `state/settings.json` (0600, git-ignored) if you paste one into the dashboard; environment and sibling-file fallbacks are read without being logged. The sidecar binds to `127.0.0.1` only.
+- **Logs are local.** `state/live.log` and `state/mind.log` contain transcripts and timings; `state/settings.json`, logs and `generations/` are git-ignored.
+- **State is in-memory.** The affect state and conversation history live in the sidecar for the duration of a run; restarting starts a fresh conversation. Nothing is written to a database.
 
-## Files
+## FAQ
 
-```
+### How is Irispeak different from Irises?
+
+[Irises](https://github.com/criblaurens/Irises) makes an AI agent **text** like a human; you can try her at [irises.criblaurens.com](https://irises.criblaurens.com). Irispeak is her voice distillation: the same persona, affect engine and prompt pipeline, adapted to be **spoken** through Caramel-2, with ears (Whisper), a live dashboard, interruption and one screen of glass. Irispeak is not a chat product and does not replace Irises; it is Irises with a mouth.
+
+### Why is her mind slow compared to her mouth?
+
+Her mouth is local and fast (about 0.3 s to first sound). Her mind calls an LLM provider, and the first token arrives in about 1–2 s. That is why the reply is one request built from short bubbles; when you want snappier turns, choose a faster model or lower `--end-silence` / `--stt tiny`.
+
+### Why does the CLI only show `[caramel · happy] text` and not the tone text?
+
+Because Irispeak passes only the **tone name** to Caramel's engine, on the same `style` parameter `caramel.py --tone happy` uses. Caramel's own `STYLES` table handles the rest internally. The CLI shows the name and the gated text; no tone text is built, printed or injected by Irispeak.
+
+### Why did she say something odd at the start of a reply?
+
+Caramel-2 garbles some standalone filler sounds at the start of a line (`hmm,` came out as "E-phome", `ugh,` as "Ika", `haha,` as "I have a"). The syntax gate now maps those to the supported `um` or drops written laughs, and the Irises prompt only offers safe sound words. If you still hear an artefact, run the same line through `./run.sh --say` to separate a TTS issue from a microphone issue.
+
+### Can I interrupt her?
+
+Yes. With headphones, barge-in is easy: just speak while she is talking. On the built-in speakers the threshold has to sit above her echo, so talk close and a little louder, or use `--no-barge-in` and wait for her to finish. The **stop listening** button pauses the mic entirely (and the macOS mic indicator goes off); **start listening** brings it back.
+
+### Can I type instead of talking?
+
+`./run.sh --text` gives a typed loop through the exact same mind, gate and Caramel path, printing the same logs. It needs no microphone.
+
+### Can I use a local model for the mind?
+
+Yes. Pick Ollama or LM Studio in settings, or any custom base URL. The bridge retries once without `response_format`/`stream_options` if a provider rejects them; the envelope parser then relies on the model returning its JSON object. With a local model endpoint the whole loop can run offline.
+
+### Does Irispeak work on Windows or Linux?
+
+The speech path is built for Apple Silicon (MLX). Caramel-2 can theoretically be ported to NVIDIA/CUDA or PyTorch; only the Mac path is tested here.
+
+### Why one request per reply instead of streaming per bubble?
+
+Caramel-2 speaks a whole utterance more naturally than several separate requests, with fewer seams and no repeated start/stop artefacts. Irispeak still shows bubbles as soon as Irises writes them, but waits for the `bubbles` array to close, joins the bubbles with punctuation, and makes one Caramel request. The cost is about 0.3–0.8 s more before the first sound.
+
+### What if something fails?
+
+The mind logs the provider error to the dashboard's **logs** panel and falls back to a spoken "couldn't get that one just now" floor line when no bubbles arrived. If the sidecar lingers after a hard kill, `pkill -f mind/bundle.mjs` cleans it up; logs are in `state/mind.log`.
+
+## Project layout
+
+```text
 Irispeak/
   README.md
   NOTICE                  credits: Irises / Lauren's Crib, Caramel-2 / Cloudy
   run.sh                  ./run.sh [flags]
-  build.sh                rebuild mind/bundle.mjs from the vendored pipeline
+  build.sh                rebuild mind/bundle.mjs
   package.json            esbuild dev dependency for ./build.sh
   requirements.txt        voice-layer pins
+  docs/assets/            logo + dashboard screenshot
   mind/
-    bridge.ts             spoken adaptation + settings + logs + SSE server
+    bridge.ts             spoken adaptation, settings, logs, SSE server
     bundle.mjs            built sidecar (committed)
-    dashboard.html        the console served at http://127.0.0.1:8765/
-    pipeline/             vendored unmodified IrisesWeb pipeline modules (+ README)
+    dashboard.html        the one-screen console at 127.0.0.1:8765
+    pipeline/             vendored unmodified IrisesWeb pipeline modules
   voice/
     app.py                modes, turn orchestration, TtsWorker, log pump
     audio.py              Mic, Ear (VAD), Segmenter, BargeDetector, Player, calibrate
-    caramel_tts.py        Voice.stream (tone-aware), Master, prompt_for, tone_for, safe_tone
-    sayify.py             written bubbles → speakable words
+    caramel_tts.py        Voice.stream, Master, prompt_for, tone_for, safe_tone
+    sayify.py             sayify, join_bubbles, caramel_safe, assert_caramel_supported
     stt.py                mlx-whisper wrapper
-    mind_client.py        spawns sidecar, SSE client, push_log, announce_mouth
+    mind_client.py        spawns the sidecar, SSE client, push_log, announce_mouth
     make_backchannels.py  regenerate assets/backchannels/*.wav
-    selftest.py           sayify + tone-map checks (no mic, no model)
+    selftest.py           sayify, gate, join, tone and validator checks (no mic, no model)
   assets/
     calibration.wav       spoken sentence used to measure speaker leakage
-    backchannels/*.wav    5 mastered little sounds (opt-in with --backchannels)
-    fonts/                DM Sans, Inter 400/600, Geist Mono (copied from IrisesWeb, OFL)
-  state/                  git-ignored: live.log, mind.log, settings.json (0600, may hold your API key)
-  .venv/                  Python 3.12
+    backchannels/*.wav    five mastered sounds (opt-in with --backchannels)
+    fonts/                DM Sans, Inter 400/600, Geist Mono (from IrisesWeb, OFL)
+  state/                  git-ignored: live.log, mind.log, settings.json (0600)
 ```
 
-## Changing her
+## Contributing
 
-- **Prompt, persona name, speech rules, tail blocks, safety wording** — `mind/bridge.ts` (labelled
-  `voicePersona`, `HOW_YOU_SPEAK`, `buildVoiceTail`, …), then `./build.sh`.
-- **Provider, model, key, temperature, max tokens** — dashboard → settings (saved to `state/settings.json`).
-- **Tone mapping, streamer steps, limiter/EQ** — `voice/caramel_tts.py` + `--steps`.
-- **Backchannels** — `voice/make_backchannels.py`; **calibration sentence** — `./run.sh --say "<sentence>"
-  --no-play --out assets/calibration.wav`.
-- **Pipeline modules** — refresh `mind/pipeline/` from IrisesWeb and rebuild if its data shapes change.
+Issues and pull requests are welcome. If a document confused you, that is a bug too.
+
+Before opening a PR:
+
+```bash
+.venv/bin/python voice/selftest.py    # sayify, gate, join, tone, validator
+./build.sh                            # if you touched mind/bridge.ts
+```
+
+Keep the pipeline modules in `mind/pipeline/` byte-identical to IrisesWeb; put voice adaptations in `mind/bridge.ts`. If you find a text that reaches Caramel and is not native syntax, that is a bug in `caramel_safe` or `assert_caramel_supported` — please include the exact string.
 
 ## Credits
 
-- **Irises** and **IrisesWeb** — Lauren's Crib (criblaurens@gmail.com); pipeline modules vendored from
-  IrisesWeb, credit in `NOTICE`.
-- **Caramel-2** — Cloudy / naklecha; Apache 2.0. Not bundled; install from
-  [github.com/naklecha/caramel-2](https://github.com/naklecha/caramel-2) and keep its NOTICE and credit
-  Cloudy.
-- **mlx-whisper** — MLX Whisper and OpenAI Whisper checkpoints.
+- **Irises** and **IrisesWeb** — Lauren's Crib ([github.com/criblaurens/Irises](https://github.com/criblaurens/Irises) · [irises.criblaurens.com](https://irises.criblaurens.com)). The persona, feeling wheel, affect engine, prompt pipeline, envelope reader and safety lexicon under `mind/pipeline/` are vendored from IrisesWeb. Irises is MIT licensed.
+- **Caramel-2** — [naklecha/caramel-2](https://github.com/naklecha/caramel-2) by Cloudy ([cloudy.so/caramel](https://cloudy.so/caramel)), Apache License 2.0. Not bundled: install it from the repo and Hugging Face; keep its NOTICE and credit Cloudy.
+- **mlx-whisper** — MLX Whisper with OpenAI Whisper checkpoints.
+- **Fonts** — DM Sans, Inter and Geist Mono, copied from IrisesWeb for the dashboard; SIL Open Font License 1.1.
 
-Your chats and state are not stored beyond the running sidecar's memory; the logs on disk (`state/*.log`)
-contain transcripts, and `state/settings.json` may hold your provider API key — both are git-ignored.
+See [NOTICE](NOTICE) for the attribution text.
+
+<div align="center">
+
+**Irispeak** · the voice distillation of [Irises](https://github.com/criblaurens/Irises) · [irises.criblaurens.com](https://irises.criblaurens.com)
+
+2026 © Lauren's Crib
+
+</div>
