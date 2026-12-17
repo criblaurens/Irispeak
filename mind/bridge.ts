@@ -336,6 +336,7 @@ function buildVoiceTail(i: {
     ...i.directiveLines,
     `Your English this turn is ${LOOSENESS_LABEL[i.looseness]}. At most ${i.bubbleCap} bubbles.`,
   ].join('\n'));
+  parts.push('## The voice that reads you\nYour words are spoken aloud by one voice, in one tone for this whole reply, picked from your weather: normal, thinking, happy, excited, serious or shout. Never write a tone, an emotion label in brackets or any tag for it into your bubbles.');
   if (i.firstTurn) parts.push(FIRST_TURN);
   if (i.quietForced) parts.push('## This turn\nStay quiet this turn, with one plain short bubble, or nothing. No hook, no question. Do not explain the quiet.');
   if (i.safety) parts.push('## Careful\nThey may be in real trouble. Everything playful is off. Go to them like a scared best friend, short and urgent, and find out what happened and whether they are safe right now. Tell them to reach local emergency help or a crisis line now, and stay with them.');

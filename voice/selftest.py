@@ -7,7 +7,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
 from sayify import join_bubbles, sayify  # noqa: E402
-from caramel_tts import tone_for, safe_tone  # noqa: E402
+from caramel_tts import prompt_for, tone_for, safe_tone  # noqa: E402
 
 
 def check_sayify():
@@ -64,7 +64,14 @@ def check_tones():
     assert tone_for("", "") == "normal"
     assert tone_for("joyful", "bored", "steady") == "happy"
     assert safe_tone("furious") == "normal" and safe_tone("happy") == "happy"
-    print("tone map: ok")
+    # exactly one of the six native tone markers, built like caramel.py --tone
+    assert prompt_for("hey there", "happy") == "(warm, smiling, cheerful tone)hey there"
+    assert prompt_for("hey there", "normal") == "hey there"
+    assert prompt_for("hey there", "serious").startswith("(serious, lower pitched, slow and restrained)hey there")
+    assert prompt_for("hey there", "wistful") == "hey there"        # never a custom emotion
+    assert prompt_for("hey there", "happy", with_tone=False) == "hey there"
+    assert prompt_for("hey there", "shout").count("(") == 1
+    print("tone map + prompt_for: ok")
 
 
 if __name__ == "__main__":

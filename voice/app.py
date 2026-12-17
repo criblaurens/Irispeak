@@ -299,7 +299,11 @@ class NoraApp:
             try:
                 for ev, data in self.mind.stream_turn(text, session=self.session):
                     if ev == "turn":
-                        turn.tone = tone_for(data.get("mood_core", "peaceful"))
+                        st = data.get("state") or {}
+                        turn.tone = tone_for(
+                            data.get("mood_core", "peaceful"),
+                            st.get("moodLabel", ""), st.get("moodShift", "steady"),
+                        )
                         self.pre_tone = turn.tone
                     elif ev == "bubble":
                         b = data.get("text", "")
@@ -578,8 +582,11 @@ def main():
     ap.add_argument("--out", type=Path, help="where --hear / --say writes audio")
     ap.add_argument("--say", help="TTS only for this text (no mind, no ears)")
     ap.add_argument("--tone", default="normal", choices=["normal", "thinking", "happy", "excited", "serious", "shout"])
-    ap.add_argument("--tone-prefix", action="store_true",
-                    help="send the emotion/tone descriptor in Caramel's input (default: stripped, plain text only)")
+    ap.add_argument("--no-tone-prefix", dest="tone_prefix", action="store_false",
+                    help="strip the single emotion/tone marker from Caramel's input (plain text only)")
+    ap.add_argument("--tone-prefix", dest="tone_prefix", action="store_true",
+                    help="send one of Caramel's six native tone markers (default)")
+    ap.set_defaults(tone_prefix=True)
     ap.add_argument("--voice", default="caramel-2-female", choices=["caramel-2-female", "caramel-2-male"])
     ap.add_argument("--stt", default="base", choices=["tiny", "base", "small"])
     ap.add_argument("--steps", type=int, default=10, help="Caramel flow steps (10 default; 7 fast, 16 max)")

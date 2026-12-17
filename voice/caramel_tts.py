@@ -82,17 +82,21 @@ class Master:
         return y.astype(np.float32)
 
 
-def prompt_for(text: str, tone: str = "normal", with_tone: bool = False) -> str:
-    """The exact text string Caramel tokenises.
+def prompt_for(text: str, tone: str = "normal", with_tone: bool = True) -> str:
+    """The exact text string Caramel tokenises: `(style description)text`, as caramel.py --tone builds it.
 
-    By default the emotion/tone is stripped from the input: plain text only. With with_tone=True
-    Caramel's native tone syntax is prepended as `(style description)text` (as caramel.py builds it).
+    Only the six native tones are allowed and only one tone is ever used for the whole request.
+    Any other tone falls back to normal, which is plain text with no marker. with_tone=False strips
+    the emotion marker entirely.
     """
     if not with_tone:
         return text
+    t = safe_tone(tone)          # exactly one of normal/thinking/happy/excited/serious/shout
+    if t == "normal":
+        return text
     from caramel import STYLES
-    desc = STYLES.get(tone, "")
-    return f"({desc}){text}" if desc else text
+    desc = STYLES[t]
+    return f"({desc}){text}"
 
 
 CARAMEL_TONES = ("normal", "thinking", "happy", "excited", "serious", "shout")
@@ -131,14 +135,14 @@ class Voice:
 
     def __init__(self, voice: str = "caramel-2-female", steps: int = 10,
                  schedule: str = "cosine125_180", target_rms: float = 0.17,
-                 tone_prefix: bool = False):
+                 tone_prefix: bool = True):
         from caramel import CaramelEngine  # lazy, slow
         self.engine = CaramelEngine()
         self.voice = voice
         self.steps = steps
         self.schedule = schedule
         self.target_rms = target_rms
-        # emotion (tone) stripped from Caramel's input by default; True sends the native (style) prefix
+        # one native tone per reply by default; False strips the marker (plain text only)
         self.tone_prefix = tone_prefix
 
     def stream(self, text: str, tone: str = "normal", voice: str | None = None,
@@ -150,7 +154,7 @@ class Voice:
         pending: list = []
         master = Master(SAMPLE_RATE, self.target_rms)
 
-        style = tone if self.tone_prefix else "normal"
+        style = safe_tone(tone) if self.tone_prefix else "normal"
         for patch in engine._patches(text, voice or self.voice, seed, self.steps, style, self.schedule):
             pending.append(patch)
             if len(pending) == 2:           # two patches are ~320 ms of audio
