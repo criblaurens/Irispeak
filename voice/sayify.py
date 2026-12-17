@@ -1,0 +1,148 @@
+"""Turn IrisesWeb's written bubbles into words a mouth can say.
+
+IrisesWeb's writing rules were made for a thumb: shorthand (u, rn, idk), stretched
+words (sooo), stretched caps, emoji, digits. Caramel-2 reads what it gets, so this
+layer expands or drops the typing artefacts before the mouth sees them. It is a
+safety net, not the main rule: the voice prompt already asks her to speak plainly.
+"""
+
+from __future__ import annotations
+
+import re
+import unicodedata
+
+from num2words import num2words
+
+# Whole-word texting shorthand. Order matters: longer phrases first.
+SHORTHAND: list[tuple[str, str]] = [
+    ("w/", "with"), ("w/o", "without"),
+    ("rn", "right now"), ("ngl", "not gonna lie"), ("tbh", "to be honest"),
+    ("imo", "in my opinion"), ("idk", "I don't know"), ("idc", "I don't care"),
+    ("omg", "oh my god"), ("lmao", "haha"), ("lmfao", "haha"), ("lol", "haha"),
+    ("sm", "so much"), ("pls", "please"), ("plz", "please"), ("thx", "thanks"),
+    ("ty", "thank you"), ("bc", "because"), ("cuz", "because"),
+    ("u", "you"), ("ur", "your"), ("ure", "you're"), ("im", "I'm"), ("ive", "I've"),
+    ("dont", "don't"), ("cant", "can't"), ("wont", "won't"), ("didnt", "didn't"),
+    ("isnt", "isn't"), ("wasnt", "wasn't"), ("arent", "aren't"), ("couldnt", "couldn't"),
+    ("wouldnt", "wouldn't"), ("shouldnt", "shouldn't"), ("havent", "haven't"),
+    ("hasnt", "hasn't"), ("whats", "what's"), ("thats", "that's"), ("youre", "you're"),
+]
+
+_SYMBOLS: list[tuple[str, str]] = [
+    ("&", " and "), ("%", " percent"), ("+", " plus "), ("=", " equals "),
+    ("@", " at "), ("#", " number "), ("~", " about "), ("*", " "),
+    ("/", " "), ("\\", " "), ("|", " "), ("^", " "), ("<", " "), (">", " "),
+    ("[", " "), ("]", " "), ("{", " "), ("}", " "), ("_", " "),
+    ("`", " "), ("\"", ""), ("(", ", "), (")", ", "),
+    ("\u2018", " "), ("\u2019", "'"),
+]
+
+EMOJI_RE = re.compile(
+    "[" "\U0001F000-\U0001FAFF" "\U00002600-\U000027BF" "\U0001F1E6-\U0001F1FF"
+    "\U0000FE0F" "\U000020D0-\U000020E3" "\U00002190-\U000021FF" "\U0000FF00-\U0000FFEF" "]"
+)
+TAG_RE = re.compile(r"<[^>]{1,40}>")
+MULTISPACE = re.compile(r"\s+")
+STRETCH_RE = re.compile(r"(?<=[A-Za-z])([A-Za-z])\1{2,}")
+
+
+def _numbers(text: str) -> str:
+    """Digits become words. Years, money, percents, ordinals and times first."""
+    # money: $5, $20, $3.50
+    def money(m: re.Match) -> str:
+        n = float(m.group(1).replace(",", ""))
+        dollars = int(n)
+        cents = round((n - dollars) * 100)
+        dword = num2words(dollars, lang="en") + (" dollar" if dollars == 1 else " dollars")
+        if cents:
+            return dword + " and " + num2words(cents, lang="en") + (" cent" if cents == 1 else " cents")
+        return dword
+
+    text = re.sub(r"\$(\d[\d,]*(?:\.\d+)?)", money, text)
+    # percent
+    text = re.sub(r"(\d[\d,]*(?:\.\d+)?)\s?%", lambda m: _cardinal(m.group(1)) + " percent", text)
+    # ordinals: 1st, 2nd, 3rd, 4th...
+    def ordinal(m: re.Match) -> str:
+        n = int(m.group(1))
+        return num2words(n, to="ordinal", lang="en")
+
+    text = re.sub(r"\b(\d{1,4})(?:st|nd|rd|th)\b", ordinal, text)
+    # time: 3:30 or 10:05
+    def time_(m: re.Match) -> str:
+        h, mn = int(m.group(1)), int(m.group(2))
+        hw = num2words(h, lang="en")
+        mw = num2words(mn, lang="en") if mn else "o'clock"
+        return f"{hw} {mw}"
+
+    text = re.sub(r"\b(\d{1,2}):(\d{2})\b", time_, text)
+    # plain numbers (including decimals and comma-separated thousands)
+    def plain(m: re.Match) -> str:
+        return _cardinal(m.group(0))
+
+    text = re.sub(r"\b\d[\d,]*(?:\.\d+)?\b", plain, text)
+    return text
+
+
+def _cardinal(raw: str) -> str:
+    s = raw.replace(",", "")
+    try:
+        if "." in s:
+            whole, frac = s.split(".", 1)
+            return " ".join([num2words(int(whole), lang="en"), "point", " ".join(num2words(int(d), lang="en") for d in frac)])
+        return num2words(int(s), lang="en")
+    except Exception:
+        return raw
+
+
+def sayify(text: str) -> str:
+    """Make one bubble speakable. Pure, idempotent-ish, and never raises."""
+    s = unicodedata.normalize("NFKC", text or "")
+    s = s.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
+    s = s.replace("\u2026", "...").replace("\u2014", ", ").replace("\u2013", ", ").replace("\u00a0", " ")
+
+    # tags and markdown, then emoji
+    s = TAG_RE.sub(" ", s)
+    s = s.replace("**", "").replace("__", "").replace("~~", "")
+    s = EMOJI_RE.sub("", s)
+
+    # stretched words first (sooo -> so, omggg -> omg), then shorthand expansion
+    s = STRETCH_RE.sub(r"\1", s)
+
+    for a, b in _SYMBOLS:
+        s = s.replace(a, b)
+
+    shorts = dict(SHORTHAND)
+    out: list[str] = []
+    for w in s.split(" "):
+        m = re.match(r"^([^\w']*)([\w']+)([^\w']*)$", w)
+        if not m:
+            out.append(w)
+            continue
+        lead, core, tail = m.group(1), m.group(2), m.group(3)
+        low = core.lower()
+        if low == "i":
+            out.append(lead + "I" + tail)
+            continue
+        repl = shorts.get(low)
+        if repl is None:
+            out.append(w)
+            continue
+        if core[:1].isupper() and repl[:1].islower():
+            repl = repl[0].upper() + repl[1:]
+        out.append(lead + repl + tail)
+    s = " ".join(out)
+
+    s = _numbers(s)
+
+    # Caramel's native input is natural English punctuation only: keep the supported set,
+    # drop anything else that could confuse the tokenizer and get read aloud as symbols.
+    s = s.replace(":", ", ").replace(";", ", ")   # after numbers, so 3:30 already became words
+    s = re.sub(r"[^A-Za-z0-9 ,.'?!\-]", " ", s)
+    s = s.replace(" ,", ",").replace(" .", ".").replace(" ?", "?").replace(" !", "!")
+    s = re.sub(r",\s*,+", ",", s)
+    s = re.sub(r"\s+([,.?!])", r"\1", s)
+    s = MULTISPACE.sub(" ", s).strip()
+    s = s.strip(", ").strip()
+    if not s:
+        return "mm"
+    return s

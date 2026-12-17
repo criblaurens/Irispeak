@@ -1,0 +1,16 @@
+Irispeak — the voice distillation of Irises.
+
+Irises / IrisesWeb
+  Copyright © 2026 Lauren's Crib (criblaurens@gmail.com)
+  The persona, feeling wheel, affect engine, prompt pipeline, envelope reader and safety lexicon
+  under mind/pipeline/ are vendored unmodified from criblaurens/IrisesWeb.
+
+Caramel-2
+  Copyright 2026 Cloudy Softwares Inc. (https://cloudy.so)
+  Irispeak does not bundle Caramel-2 weights or inference code. It installs and calls the
+  Caramel-2 model from https://github.com/naklecha/caramel-2 and https://huggingface.co/naklecha/caramel-2
+  (Apache License 2.0). Any redistribution of Caramel-2 or its derivatives must retain Caramel's
+  NOTICE and credit Cloudy (https://cloudy.so).
+
+mlx-whisper / Whisper
+  Ears use mlx-whisper with OpenAI Whisper checkpoints converted for MLX (MIT / Apache 2.0 components).

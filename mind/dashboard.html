@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>irispeak · nora voice console</title>
+<style>
+  :root {
+    --paper: #f4eee3;
+    --card: #fffdf8;
+    --ink: #2a2521;
+    --muted: #7d7367;
+    --line: #e2d8c8;
+    --soft: #f3ead9;
+    --accent: #2f5bea;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--paper); color: var(--ink); }
+  body { font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+         font-size: 15px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1220px; margin: 0 auto; padding: 22px 24px 40px; }
+  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px;
+               padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+  .brand { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+  .logo { font-family: Georgia, "Times New Roman", serif; font-size: 34px; font-weight: 600;
+          letter-spacing: -0.02em; line-height: 1; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .pills { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .tag { display: inline-block; border: 1px solid var(--line); background: #fbf7ee; color: var(--ink);
+         padding: 3px 8px; font-size: 11px; letter-spacing: .02em; line-height: 1.5; white-space: nowrap; }
+  .tag.ok { border-color: #b9d4b3; background: #f0f7ee; }
+  .tag.bad { border-color: #e2b8ad; background: #fbf1ee; color: #7c3a2a; }
+  .tag.dot { display: inline-flex; align-items: center; gap: 6px; }
+  .tag.dot i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); display: inline-block; }
+  main.grid { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(310px, 1fr); gap: 20px; align-items: start; }
+  aside.col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+  .card { background: var(--card); border: 1px solid var(--line); padding: 18px 18px 16px; min-width: 0; }
+  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .card-head h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: none; color: var(--ink); }
+  /* the conversation */
+  .chat { display: flex; flex-direction: column; }
+  .transcript { height: 62vh; min-height: 420px; overflow-y: auto; display: flex; flex-direction: column;
+                gap: 10px; padding: 4px 6px 8px 2px; scroll-behavior: smooth; }
+  .empty { margin: auto; max-width: 330px; text-align: center; color: var(--muted); font-size: 13px;
+           border: 1px dashed var(--line); padding: 22px 20px; line-height: 1.5; }
+  .group { display: flex; flex-direction: column; gap: 4px; max-width: 82%; }
+  .group.you { align-self: flex-end; align-items: flex-end; }
+  .group.nora { align-self: flex-start; align-items: flex-start; }
+  .who { font-size: 10px; letter-spacing: .06em; color: var(--muted); padding: 0 6px; }
+  .bubble { padding: 9px 14px; font-size: 15px; line-height: 1.4; word-break: break-word; }
+  .group.you .bubble { background: var(--accent); color: #fff; border-radius: 18px 18px 4px 18px; }
+  .group.nora .bubble { background: var(--soft); color: var(--ink); border-radius: 18px 18px 18px 4px; }
+  .dots { display: inline-flex; gap: 4px; padding: 13px 16px; background: var(--soft);
+          border-radius: 18px 18px 18px 4px; }
+  .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); display: inline-block;
+            animation: blink 1.1s infinite ease-in-out; }
+  .dots i:nth-child(2) { animation-delay: .16s; }
+  .dots i:nth-child(3) { animation-delay: .32s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  /* weather */
+  .moodline { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 2px 0 14px; }
+  #moodword { font-family: Georgia, "Times New Roman", serif; font-size: 28px; letter-spacing: -0.01em; }
+  .shift { color: var(--muted); font-size: 12px; }
+  .gauges { display: flex; flex-direction: column; gap: 9px; }
+  .gauge { display: grid; grid-template-columns: 98px 1fr 30px; align-items: center; gap: 10px; font-size: 12px; }
+  .gauge .gname { color: var(--muted); }
+  .gauge .gval { text-align: right; font-variant-numeric: tabular-nums; }
+  .track { height: 5px; background: #eee5d6; position: relative; overflow: hidden; }
+  .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: var(--accent); transition: width .35s ease; }
+  .directive { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); color: var(--muted);
+               font-size: 12.5px; line-height: 1.5; }
+  /* settings */
+  details.settings summary { cursor: pointer; list-style: none; display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  details.settings summary::-webkit-details-marker { display: none; }
+  details.settings summary h2 { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .05em; }
+  details.settings[open] summary { margin-bottom: 12px; }
+  .sform { display: flex; flex-direction: column; gap: 10px; }
+  .sform label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+  .sform input, .sform select { font: inherit; font-size: 12.5px; color: var(--ink); background: #fbf7ee;
+    border: 1px solid var(--line); padding: 6px 8px; border-radius: 0; width: 100%; }
+  .sform input:focus, .sform select:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+  .sform .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sform .check { flex-direction: row; align-items: center; gap: 6px; color: var(--ink); }
+  .sform .check input { width: auto; }
+  .sform .hint { font-size: 10.5px; color: var(--muted); line-height: 1.4; }
+  .sform .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn { font: inherit; font-size: 12px; color: var(--ink); background: var(--soft); border: 1px solid var(--line);
+         padding: 6px 12px; cursor: pointer; }
+  .btn:hover { background: #ece0cb; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .btn.primary:hover { filter: brightness(1.08); }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .sstatus { font-size: 11.5px; color: var(--muted); line-height: 1.45; min-height: 16px; }
+  .sstatus.ok { color: #2f6f3a; }
+  .sstatus.bad { color: #9c3a2a; }
+  /* logs */
+  .logs-card { margin-top: 20px; }
+  .logbox { height: 240px; overflow-y: auto; background: #fbf7ee; border: 1px solid var(--line); padding: 9px 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; line-height: 1.55; }
+  .logline { display: flex; gap: 8px; align-items: baseline; padding: 1px 0; }
+  .logline .lt { color: var(--muted); flex: 0 0 auto; font-variant-numeric: tabular-nums; }
+  .logline .ls { flex: 0 0 auto; font-size: 9.5px; line-height: 1.6; padding: 0 5px; border: 1px solid var(--line); color: var(--muted); }
+  .logline .ls.app { color: var(--accent); border-color: #c9d5fb; }
+  .logline .ls.llm { color: #9c3a2a; border-color: #e2b8ad; }
+  .logline .lm { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
+  .logempty { color: var(--muted); font-size: 12px; }
+  /* to the mouth */
+  .mouthlist { display: flex; flex-direction: column; gap: 10px; }
+  .mouthempty { color: var(--muted); font-size: 12px; }
+  .mouthrow { border-left: 2px solid var(--line); padding-left: 10px; }
+  .mouthrow.latest { border-left-color: var(--accent); }
+  .mouthrow .mtone { font-size: 10px; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+  .mouthrow code { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                   font-size: 12px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .mouthrow:not(.latest) code { color: var(--muted); }
+  /* facts */
+  dl.facts { display: grid; grid-template-columns: 104px 1fr; gap: 6px 10px; margin: 0; font-size: 12.5px; }
+  dl.facts dt { color: var(--muted); }
+  dl.facts dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .note { margin: 12px 0 0; padding: 2px 0 2px 10px; border-left: 2px solid var(--accent);
+          font-size: 12.5px; line-height: 1.5; color: var(--ink); }
+  .note:empty { display: none; }
+  footer { margin-top: 22px; color: var(--muted); font-size: 11px; display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  @media (max-width: 900px) {
+    main.grid { grid-template-columns: 1fr; }
+    .transcript { height: 52vh; min-height: 320px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="logo">nora</span>
+      <span class="sub">irispeak · the voice distillation of irises · caramel-2 mouth</span>
+    </div>
+    <div class="pills">
+      <span id="turnstate" class="tag">idle</span>
+      <span id="clock" class="tag">—</span>
+      <span id="conn" class="tag bad">connecting</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card chat" aria-label="conversation">
+      <div class="card-head">
+        <h2>the conversation</h2>
+        <span id="turns" class="tag">0 turns</span>
+      </div>
+      <div id="transcript" class="transcript"></div>
+    </section>
+
+    <aside class="col">
+      <details class="card settings" id="settingscard">
+        <summary><h2>settings</h2><span class="tag">provider · model · key</span></summary>
+        <form id="settingsform" class="sform" autocomplete="off">
+          <label>provider
+            <select id="s-provider">
+              <option value="openrouter">openrouter</option>
+              <option value="deepseek">deepseek</option>
+              <option value="openai">openai</option>
+              <option value="groq">groq</option>
+              <option value="together">together</option>
+              <option value="fireworks">fireworks</option>
+              <option value="ollama">ollama (local)</option>
+              <option value="lmstudio">lm studio (local)</option>
+              <option value="custom">custom openai-compatible</option>
+            </select>
+          </label>
+          <label>base url
+            <input id="s-baseurl" type="url" spellcheck="false" placeholder="https://openrouter.ai/api/v1">
+          </label>
+          <label>api key
+            <input id="s-apikey" type="password" autocomplete="off" spellcheck="false">
+            <span class="hint" id="s-keystate"></span>
+          </label>
+          <label class="check" id="s-clearrow"><input id="s-clearkey" type="checkbox"> clear saved key</label>
+          <label>model
+            <input id="s-model" list="model-list" spellcheck="false" placeholder="deepseek/deepseek-v4.1-flash-1017">
+          </label>
+          <datalist id="model-list"></datalist>
+          <div class="actions">
+            <button type="button" class="btn" id="s-loadmodels">load models</button>
+          </div>
+          <div class="row2">
+            <label>temperature <input id="s-temp" type="number" min="0" max="2" step="0.1"></label>
+            <label>max tokens <input id="s-maxtok" type="number" min="32" max="4096" step="1"></label>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn primary">save</button>
+            <button type="button" class="btn" id="s-test">test connection</button>
+          </div>
+          <div class="sstatus" id="s-status"></div>
+          <div class="hint">saved locally in <span id="s-path">state/settings.json</span> (0600). the key is never shown again or logged. changes apply to the next turn; voice settings stay in cli flags.</div>
+        </form>
+      </details>
+
+      <section class="card" aria-label="her weather">
+        <div class="card-head">
+          <h2>her weather</h2>
+          <span id="moodcore" class="tag dot"><i></i><span>—</span></span>
+        </div>
+        <div class="moodline"><span id="moodword">—</span><span id="moodshift" class="shift">steady</span></div>
+        <div id="gauges" class="gauges"></div>
+        <p id="directive" class="directive"></p>
+      </section>
+
+      <section class="card" aria-label="this turn">
+        <div class="card-head">
+          <h2>this turn</h2>
+          <span id="confidence" class="tag">—</span>
+        </div>
+        <dl id="turnfacts" class="facts"></dl>
+        <p id="note" class="note"></p>
+      </section>
+
+      <section class="card" aria-label="to the mouth">
+        <div class="card-head">
+          <h2>to the mouth</h2>
+          <span id="mouthtone" class="tag">—</span>
+        </div>
+        <div id="mouthlist" class="mouthlist"></div>
+      </section>
+
+      <section class="card" aria-label="the machine">
+        <div class="card-head">
+          <h2>the machine</h2>
+          <span id="provider" class="tag">—</span>
+        </div>
+        <dl id="machinefacts" class="facts"></dl>
+      </section>
+    </aside>
+  </main>
+
+  <section class="card logs-card" aria-label="logs">
+    <div class="card-head">
+      <h2>logs</h2>
+      <span id="logcount" class="tag">0 lines</span>
+    </div>
+    <div id="logbox" class="logbox"></div>
+  </section>
+
+  <footer>
+    <span>this page listens to her mind on <span id="where">127.0.0.1:8765</span></span>
+    <span>state lives in memory for this run only</span>
+  </footer>
+</div>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const CORE_COLOR = {
+    joyful: "#d39e00", powerful: "#e08212", peaceful: "#7da81e",
+    sad: "#2f7fd9", scared: "#8b63e0", mad: "#e04b3f"
+  };
+  const GAUGES = [
+    ["mood_level", "mood"], ["anxiety", "anxiety"], ["warmth", "warmth"],
+    ["social_battery", "social battery"], ["patience", "patience"], ["rapport", "rapport"]
+  ];
+  const transcript = $("transcript");
+  let currentNora = null;
+  let thinkingEl = null;
+
+  function el(tag, cls, text) {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = String(text);
+    return n;
+  }
+  function nearBottom() {
+    return transcript.scrollHeight - transcript.scrollTop - transcript.clientHeight < 140;
+  }
+  function scrollDown(stick) {
+    if (stick) transcript.scrollTop = transcript.scrollHeight;
+  }
+  function clearTranscript() {
+    transcript.textContent = "";
+    currentNora = null;
+    thinkingEl = null;
+  }
+  function blankState() {
+    transcript.textContent = "";
+    const d = el("div", "empty",
+      "nothing yet. go talk to her — this page listens to her mind while she speaks.");
+    transcript.appendChild(d);
+  }
+  function removeEmpty() {
+    const e = transcript.querySelector(".empty");
+    if (e) e.remove();
+  }
+  function addUser(text) {
+    removeEmpty();
+    currentNora = null;
+    const stick = nearBottom();
+    const g = el("div", "group you");
+    g.appendChild(el("div", "who", "you"));
+    g.appendChild(el("div", "bubble", text));
+    transcript.appendChild(g);
+    scrollDown(stick || true);
+  }
+  function addNora(text) {
+    removeEmpty();
+    const stick = nearBottom();
+    if (!currentNora) {
+      const g = el("div", "group nora");
+      g.appendChild(el("div", "who", "nora"));
+      transcript.appendChild(g);
+      currentNora = g;
+    }
+    currentNora.appendChild(el("div", "bubble", text));
+    scrollDown(stick || true);
+  }
+  function showThinking() {
+    hideThinking();
+    removeEmpty();
+    const stick = nearBottom();
+    thinkingEl = el("div", "group nora");
+    thinkingEl.appendChild(el("div", "who", "nora"));
+    const dots = el("div", "dots");
+    dots.appendChild(el("i")); dots.appendChild(el("i")); dots.appendChild(el("i"));
+    thinkingEl.appendChild(dots);
+    transcript.appendChild(thinkingEl);
+    scrollDown(stick || true);
+  }
+  function hideThinking() {
+    if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; }
+  }
+
+  // ---- view state collected from the sidecar's events ----------------------
+  const view = {
+    clock: null, turnInfo: null, state: null, status: null, confidence: null,
+    meta: null, mood: { core: "peaceful", word: "", shift: "steady" },
+    turns: 0, familiarity: null, note: "", directives: [], mouths: [], settings: null,
+  };
+
+  function fmtMs(ms) {
+    if (typeof ms !== "number" || !isFinite(ms) || ms <= 0) return "—";
+    return (ms / 1000).toFixed(2) + "s";
+  }
+  function fmtClock(label) {
+    return label ? String(label).replace(/(\d)\s*:\s*(\d)/, "$1.$2") : "—";
+  }
+  function facts(target, pairs) {
+    target.textContent = "";
+    for (const [k, v] of pairs) {
+      target.appendChild(el("dt", null, k));
+      target.appendChild(el("dd", null, v === null || v === undefined || v === "" ? "—" : v));
+    }
+  }
+
+  function renderWeather() {
+    const state = view.state;
+    const word = (state && state.moodLabel) || view.mood.word || "—";
+    $("moodword").textContent = word;
+    const core = view.mood.core || "peaceful";
+    const chip = $("moodcore");
+    chip.lastElementChild.textContent = core;
+    chip.firstElementChild.style.background = CORE_COLOR[core] || "var(--muted)";
+    $("moodshift").textContent = (view.status && view.status.mood_shift) || view.mood.shift || "steady";
+
+    const g = (state && state.gauges) || {};
+    const box = $("gauges");
+    const existing = box.querySelectorAll(".gauge");
+    if (existing.length !== GAUGES.length) {
+      box.textContent = "";
+      for (const [key, label] of GAUGES) {
+        const row = el("div", "gauge");
+        row.dataset.key = key;
+        row.appendChild(el("span", "gname", label));
+        const track = el("span", "track");
+        track.appendChild(el("i"));
+        row.appendChild(track);
+        row.appendChild(el("span", "gval", "—"));
+        box.appendChild(row);
+      }
+    }
+    for (const row of box.querySelectorAll(".gauge")) {
+      const val = g[row.dataset.key];
+      const has = typeof val === "number";
+      const bar = row.querySelector("i");
+      bar.style.width = has ? Math.max(0, Math.min(100, val)) + "%" : "0%";
+      row.querySelector(".gval").textContent = has ? String(Math.round(val)) : "—";
+    }
+    $("directive").textContent = (view.directives || []).map(l => String(l).replace(/^-\s*/, "")).join(" ");
+
+    const t = view.turnInfo;
+    facts($("turnfacts"), [
+      ["intent", view.status && view.status.intent_mode],
+      ["turn shape", view.status && view.status.turn],
+      ["hook", view.status && view.status.hook_kind],
+      ["epistemic", view.status && view.status.epistemic_trigger],
+      ["weather", view.turnInfo ? "her mood moves with you" : (view.state ? "in view" : null)],
+      ["english", t ? t.looseness + " (1 careful, 3 loose)" : null],
+      ["bubbles", t ? "at most " + t.bubbleCap : null],
+      ["quiet turn", t ? (t.quietForced ? "yes" : "no") : null],
+      ["careful", t ? (t.safety ? "yes" : "no") : null],
+    ]);
+    $("confidence").textContent = typeof view.confidence === "number" ? "confidence " + view.confidence : "—";
+    $("note").textContent = view.note || (state && state.note) || "";
+    $("turns").textContent = view.turns + (view.turns === 1 ? " turn" : " turns");
+  }
+
+  function renderMachine() {
+    const t = view.turnInfo;
+    const clock = view.clock || (t && t.clock) || null;
+    const fam = view.familiarity || (t && t.familiarity) || null;
+    const meta = view.meta || {};
+    const usage = meta.usage || {};
+    $("clock").textContent = fmtClock(clock && clock.label);
+    $("provider").textContent = meta.provider ? (meta.provider + (meta.failed ? " · failed" : "")) : "—";
+    const clockText = clock ? fmtClock(clock.label) : "—";
+    facts($("machinefacts"), [
+      ["clock", clockText],
+      ["slot", clock ? clock.slot : null],
+      ["cycle", clock ? "day " + clock.cycleDay + " of 28 · load " + clock.cycleLoad : null],
+      ["familiarity", fam ? fam.band + " (" + fam.score + ")" : null],
+      ["model", meta.model || null],
+      ["first bubble", fmtMs(meta.firstBubbleMs)],
+      ["full reply", fmtMs(meta.totalMs)],
+      ["tokens", usage.prompt ? (usage.prompt + " in · " + (usage.cached || 0) + " cached · " + (usage.completion || 0) + " out") : null],
+      ["cost", typeof meta.usageUsd === "number" ? "$" + meta.usageUsd.toFixed(6) : null],
+      ["turns", view.turns],
+    ]);
+  }
+
+  function renderMouth() {
+    const list = $("mouthlist");
+    list.textContent = "";
+    $("mouthtone").textContent = view.mouths.length ? view.mouths[0].tone : "—";
+    if (!view.mouths.length) {
+      list.appendChild(el("div", "mouthempty", "nothing spoken yet — the exact text Caramel tokenises will appear here"));
+      return;
+    }
+    for (let i = 0; i < view.mouths.length; i++) {
+      const m = view.mouths[i];
+      const row = el("div", "mouthrow" + (i === 0 ? " latest" : ""));
+      row.appendChild(el("div", "mtone", "tone · " + m.tone));
+      row.appendChild(el("code", null, m.prompt));
+      list.appendChild(row);
+    }
+  }
+
+  // ---- settings form ---------------------------------------------------------
+  const PRESETS = {
+    openrouter: "https://openrouter.ai/api/v1",
+    deepseek: "https://api.deepseek.com/v1",
+    openai: "https://api.openai.com/v1",
+    groq: "https://api.groq.com/openai/v1",
+    together: "https://api.together.xyz/v1",
+    fireworks: "https://api.fireworks.ai/inference/v1",
+    ollama: "http://127.0.0.1:11434/v1",
+    lmstudio: "http://127.0.0.1:1234/v1",
+    custom: "",
+  };
+  function sstatus(text, kind) {
+    const n = $("s-status");
+    n.textContent = text || "";
+    n.className = "sstatus" + (kind ? " " + kind : "");
+  }
+  function renderSettings(s) {
+    if (!s) return;
+    view.settings = s;
+    const sel = $("s-provider");
+    if (![...sel.options].some(o => o.value === s.provider)) {
+      const o = el("option", null, s.provider || "custom");
+      o.value = s.provider || "custom";
+      sel.appendChild(o);
+    }
+    sel.value = s.provider || "custom";
+    $("s-baseurl").value = s.baseUrl || "";
+    $("s-model").value = s.model || "";
+    $("s-temp").value = String(s.temperature == null ? 1 : s.temperature);
+    $("s-maxtok").value = String(s.maxTokens == null ? 500 : s.maxTokens);
+    $("s-apikey").value = "";
+    $("s-apikey").placeholder = s.hasKey ? "saved — leave blank to keep" : "paste the API key";
+    $("s-keystate").textContent = s.hasKey
+      ? ("key: " + s.keySource + (s.keySource === "env" ? " (fallback key already on this machine)" : " (saved locally)"))
+      : (s.localNoKey ? "local endpoint — no key needed" : "no key set");
+    $("s-clearkey").checked = false;
+    $("s-clearrow").style.display = s.hasKey ? "" : "none";
+    if (s.settingsFile) $("s-path").textContent = s.settingsFile;
+  }
+  $("s-provider").addEventListener("change", () => {
+    const base = PRESETS[$("s-provider").value];
+    if (base) $("s-baseurl").value = base;
+  });
+  $("settingsform").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const body = {
+      provider: $("s-provider").value,
+      baseUrl: $("s-baseurl").value.trim(),
+      model: $("s-model").value.trim(),
+      temperature: Number($("s-temp").value),
+      maxTokens: Number($("s-maxtok").value),
+      clearKey: $("s-clearkey").checked,
+    };
+    const key = $("s-apikey").value.trim();
+    if (key) body.apiKey = key;
+    const btn = ev.submitter || $("settingsform").querySelector("button[type=submit]");
+    if (btn) btn.disabled = true;
+    sstatus("saving...");
+    try {
+      const r = await fetch("/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (!r.ok || (j && j.ok === false)) sstatus((j && j.error) || ("save failed: HTTP " + r.status), "bad");
+      else { view.settings = j; renderSettings(j); sstatus("saved — applies to the next turn", "ok"); }
+    } catch (e) { sstatus("save failed: " + e.message, "bad"); }
+    if (btn) btn.disabled = false;
+  });
+  $("s-loadmodels").addEventListener("click", async () => {
+    const dl = $("model-list");
+    dl.textContent = "";
+    sstatus("loading models from provider...");
+    try {
+      const r = await fetch("/settings/models");
+      const j = await r.json();
+      if (!j.ok) { sstatus("models failed: " + (j.error || "unknown"), "bad"); return; }
+      for (const id of (j.models || [])) { const o = el("option"); o.value = id; dl.appendChild(o); }
+      sstatus((j.models || []).length + " models loaded — type or pick one above, then save", "ok");
+    } catch (e) { sstatus("models failed: " + e.message, "bad"); }
+  });
+  $("s-test").addEventListener("click", async () => {
+    sstatus("testing connection...");
+    try {
+      const r = await fetch("/settings/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+      const j = await r.json();
+      if (j.ok) sstatus("connection ok in " + j.ms + "ms" + (j.reply ? ' — replied "' + j.reply + '"' : ""), "ok");
+      else sstatus("connection failed: " + (j.error || "unknown"), "bad");
+    } catch (e) { sstatus("test failed: " + e.message, "bad"); }
+  });
+
+  // ---- logs -------------------------------------------------------------------
+  const LOG_LIMIT = 700;
+  function fmtLogTime(t) {
+    const d = new Date(t || Date.now());
+    const p = (n) => String(n).padStart(2, "0");
+    return p(d.getHours()) + "." + p(d.getMinutes()) + "." + p(d.getSeconds());
+  }
+  function addLogEntry(e, scroll) {
+    const box = $("logbox");
+    const empty = box.querySelector(".logempty");
+    if (empty) empty.remove();
+    const stick = box.scrollHeight - box.scrollTop - box.clientHeight < 70;
+    const row = el("div", "logline");
+    row.appendChild(el("span", "lt", fmtLogTime(e.t)));
+    row.appendChild(el("span", "ls " + (e.scope || "app"), e.scope || "app"));
+    row.appendChild(el("span", "lm", e.line));
+    box.appendChild(row);
+    while (box.childElementCount > LOG_LIMIT) box.firstElementChild.remove();
+    $("logcount").textContent = box.childElementCount + " lines";
+    if (scroll !== false && stick) box.scrollTop = box.scrollHeight;
+  }
+  function rebuildLogs(entries) {
+    const box = $("logbox");
+    box.textContent = "";
+    for (const e of (entries || [])) addLogEntry(e, false);
+    $("logcount").textContent = box.childElementCount + " lines";
+    if (!box.childElementCount) box.appendChild(el("div", "logempty", "no logs yet — start a turn and everything is recorded here"));
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderAll() {
+    renderWeather();
+    renderMouth();
+    renderMachine();
+  }
+
+  function setTurnState(text, active) {
+    const n = $("turnstate");
+    n.textContent = text;
+    n.className = "tag" + (active ? " ok" : "");
+  }
+
+  // ---- transcript rebuild (on page load / reconnect) -----------------------
+  function rebuildTranscript(history) {
+    clearTranscript();
+    if (!history || !history.length) { blankState(); return; }
+    for (const h of history) {
+      if (h.role === "user") {
+        addUser(h.text);
+      } else if (h.role === "assistant") {
+        for (const b of (h.bubbles || [])) addNora(b);
+      }
+    }
+    transcript.scrollTop = transcript.scrollHeight;
+  }
+
+  // ---- events ---------------------------------------------------------------
+  const es = new EventSource("/events");
+  es.onopen = () => { const n = $("conn"); n.textContent = "live"; n.className = "tag ok"; };
+  es.onerror = () => { const n = $("conn"); n.textContent = "reconnecting"; n.className = "tag bad"; };
+
+  es.addEventListener("snapshot", (e) => {
+    const d = JSON.parse(e.data);
+    view.state = d.state || null;
+    view.status = d.status || null;
+    view.meta = d.meta || null;
+    view.clock = d.clock || null;
+    view.turns = d.turns || 0;
+    view.mood = { core: d.mood_core || "peaceful", word: (d.state && d.state.moodLabel) || "", shift: (d.status && d.status.mood_shift) || "steady" };
+    view.confidence = typeof d.confidence === "number" ? d.confidence : null;
+    view.turnInfo = null;
+    view.directives = [];
+    view.note = (d.state && d.state.note) || "";
+    rebuildTranscript(d.history);
+    renderSettings(d.settings || null);
+    rebuildLogs(d.logs || []);
+    setTurnState("idle", false);
+    renderAll();
+  });
+
+  es.addEventListener("user", (e) => {
+    const d = JSON.parse(e.data);
+    view.state = d.state || null;
+    view.turnInfo = d.turnInfo || null;
+    view.clock = d.clock || null;
+    view.status = null;
+    view.confidence = null;
+    view.meta = null;
+    view.mood = { core: d.mood_core || "peaceful", word: "", shift: (d.state && d.state.moodShift) || "steady" };
+    view.turns = (d.state && d.state.turns) || 0;
+    view.directives = (d.turnInfo && d.turnInfo.directives) || [];
+    view.note = "";
+    addUser(d.text);
+    showThinking();
+    setTurnState("thinking", true);
+    renderAll();
+  });
+
+  es.addEventListener("bubble", (e) => {
+    const d = JSON.parse(e.data);
+    hideThinking();
+    addNora(d.text);
+  });
+
+  es.addEventListener("meta", (e) => {
+    view.meta = JSON.parse(e.data);
+    renderMachine();
+  });
+
+  es.addEventListener("done", (e) => {
+    const d = JSON.parse(e.data);
+    hideThinking();
+    view.state = d.state || null;
+    view.status = d.status || null;
+    view.confidence = d.confidence;
+    view.mood = { core: d.mood_core || "peaceful", word: d.mood_word || "", shift: d.mood_shift || "steady" };
+    view.directives = d.directives || [];
+    view.note = d.note || "";
+    view.turns = d.turns || 0;
+    if (d.meta) view.meta = d.meta;
+    setTurnState("idle", false);
+    renderAll();
+  });
+
+  es.addEventListener("log", (e) => { addLogEntry(JSON.parse(e.data), true); });
+
+  es.addEventListener("settings", (e) => {
+    const s = JSON.parse(e.data);
+    renderSettings(s);
+  });
+
+  es.addEventListener("mouth", (e) => {
+    const d = JSON.parse(e.data);
+    if (!d.prompt) return;
+    view.mouths.unshift({ tone: d.tone || "normal", prompt: d.prompt });
+    view.mouths = view.mouths.slice(0, 4);
+    renderMouth();
+  });
+
+  es.addEventListener("reset", () => {
+    view.state = null; view.status = null; view.meta = null; view.turnInfo = null;
+    view.confidence = null; view.turns = 0; view.note = ""; view.directives = [];
+    view.mood = { core: "peaceful", word: "", shift: "steady" };
+    view.mouths = [];
+    clearTranscript();
+    blankState();
+    renderAll();
+  });
+
+  // first paint
+  blankState();
+  renderAll();
+})();
+</script>
+</body>
+</html>

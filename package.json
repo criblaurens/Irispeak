@@ -1,0 +1,11 @@
+{
+  "name": "irispeak-mind",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "./build.sh"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.1"
+  }
+}

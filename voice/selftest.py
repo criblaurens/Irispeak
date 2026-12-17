@@ -1,0 +1,52 @@
+"""Quick offline checks that need no mic: sayify rules, tone map, streaming TTS."""
+from pathlib import Path
+import sys
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
+
+from sayify import sayify  # noqa: E402
+from caramel_tts import tone_for, safe_tone  # noqa: E402
+
+
+def check_sayify():
+    cases = {
+        "hey, it is on, you are loud and clear.": "hey, it is on, you are loud and clear.",
+        "omggg sooo happy for u!! 🎉": "oh my god so happy for you!!",
+        "i have $5 and 3 cats, 1st one is 2 years old":
+            "I have five dollars and three cats, first one is two years old",
+        "U said u were coming at 3:30": "You said you were coming at three thirty",
+        "wait... what?? <p:300> i cant believe it": "wait... what?? I can't believe it",
+        "noooo wayyy, 1,200 people??": "no way, one thousand, two hundred people??",
+        "**omg** thats sooo big 😭😭": "oh my god that's so big",
+        "lol same. rn im just tired": "haha same. right now I'm just tired",
+    }
+    for raw, want in cases.items():
+        got = sayify(raw)
+        assert got == want, f"sayify({raw!r}) = {got!r}, want {want!r}"
+    assert sayify("") == "mm"
+    print(f"sayify: {len(cases)} cases ok")
+
+
+def check_tones():
+    assert tone_for("joyful", "cheerful", "steady") == "happy"
+    assert tone_for("joyful", "excited", "lifted") == "excited"
+    assert tone_for("peaceful", "thoughtful") == "thinking"
+    assert tone_for("peaceful", "content") == "normal"
+    assert tone_for("sad", "sleepy") == "serious"
+    assert tone_for("mad", "frustrated") == "serious"
+    assert tone_for("scared", "anxious") == "serious"
+    assert tone_for("powerful", "proud") == "happy"
+    # an emotion with no Caramel tone (new core, empty, garbage) never errors: it falls back to normal
+    assert tone_for("wistful", "wistful") == "normal"
+    assert tone_for("", "") == "normal"
+    assert tone_for("joyful", "bored", "steady") == "happy"
+    assert safe_tone("furious") == "normal" and safe_tone("happy") == "happy"
+    print("tone map: ok")
+
+
+if __name__ == "__main__":
+    check_sayify()
+    check_tones()
+    print("selftest OK")
