@@ -61,7 +61,7 @@ def check_sayify():
         stripped = out.replace("<p:200>", "").replace("<p:500>", "").replace("<p:900>", "")
         assert set(stripped) <= ok, f"unsupported chars leaked: {set(stripped) - ok} from {raw!r}"
         assert "<p:" not in stripped
-    assert caramel_safe("mm-hmm, wait??  I can't--maybe!!! 3... 5....") == "mm hmm, wait? I can't maybe! three... five..."
+    assert caramel_safe("mm-hmm, wait??  I can't--maybe!!! 3... 5....") == "um, wait? I can't maybe! three... five..."
     # the complete prompt validator: only STYLES tone prefix + allowed text + 3 pause tags
     assert_caramel_supported("I can't believe you remembered.")
     assert_caramel_supported("hey <p:500> wait... ok? yes!")
@@ -71,6 +71,12 @@ def check_sayify():
             raise AssertionError(f"validator accepted unsupported prompt: {bad!r}")
         except ValueError:
             pass
+    # filler sounds Caramel garbles are normalised before the gate
+    assert caramel_safe("hmm, so I am your late night experiment then.") == "um, so I am your late night experiment then."
+    assert caramel_safe("Hmm... ok") == "Um... ok"
+    assert caramel_safe("ugh, wait") == "um, wait"
+    assert caramel_safe("haha, that is funny") == "that is funny"
+    assert caramel_safe("mhm, sure") == "um, sure"
     print("caramel_safe gate: ok")
 
 

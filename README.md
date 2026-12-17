@@ -159,7 +159,9 @@ three separate requests.
   it reaches Caramel (in `prompt_for` and again at the top of `Voice.stream`), so only supported syntax
   can pass: ASCII letters, spaces, `. , ' ? !`, numbers written as words, and exactly the three pause
   tags `<p:200>`, `<p:500>`, `<p:900>`; hyphens, doubled `??`/`!!`, quotes, brackets, markdown, colons,
-  digits and every other symbol are removed. `assert_caramel_supported()` then validates the **complete**
+  digits and every other symbol are removed. Filler sounds Caramel garbles (`hmm`, `mhm`, `umm`, `ugh`,
+  `ha ha`) are normalised to the supported `um` or dropped, and the Irises prompt only offers safe sound
+  words (`um, uh, oh, well, wait, ah, eh`). `assert_caramel_supported()` then validates the **complete**
   string handed to the model — an optional single prefix that must be one of caramel.py's own `STYLES`
   entries, plus text from that allowlist — and raises if anything else is present. The only thing added
   after the gate is that one native tone prefix. Other tags, brackets, markdown, quotes, colons, digits and all

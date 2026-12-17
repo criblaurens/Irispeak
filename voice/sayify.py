@@ -228,6 +228,16 @@ def caramel_safe(text: str) -> str:
     s = TAG_RE.sub(" ", s)                         # every other angle-bracket tag dies
     s = s.replace("\u2019", "'").replace("\u2018", "'").replace("\u201c", '"').replace("\u201d", '"')
     s = s.replace("\u2026", "...").replace("\u2014", ", ").replace("\u2013", ", ").replace("\u00a0", " ")
+    # Caramel garbles some standalone filler sounds at the start of a line ("hmm," came out as
+    # "E-phome.", "ugh," as "Ika", "haha," as "I have a"). Map them to the supported "um", or drop
+    # written laughs (Caramel adds real laughs itself).
+    def _filler(m: re.Match) -> str:
+        word = m.group(0)
+        low = word.lower()
+        if low.startswith("ha") or low.startswith("he"):
+            return ""                               # written laughs are not supported; remove
+        return "Um" if word[:1].isupper() else "um"
+    s = re.sub(r"\b(?:mm-hmm|uh-huh|hm+|mhm+|umm+|err+|ugh+|ha(?:ha)+|he(?:he)+|m{2,})\b", _filler, s, flags=re.I)
     s = _numbers(s)                                # digits → words (times, money, ordinals, plain)
     s = re.sub(r"\d+", lambda m: " " + _cardinal(m.group(0)) + " ", s)   # leftovers like mp3 → mp three
     s = s.replace('"', " ")
