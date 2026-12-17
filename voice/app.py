@@ -143,7 +143,7 @@ class TtsWorker(threading.Thread):
                 assert self.voice is not None
                 tname = safe_tone(tone)
                 gated = caramel_safe(text)
-                log(f"  [caramel · {tname}] {gated}")
+                log(f"  [caramel] {gated}")
                 if self.on_prompt is not None:
                     try:
                         self.on_prompt(tname, gated)
@@ -554,7 +554,7 @@ def run_say(args) -> None:
     v = Voice(voice=args.voice, steps=args.steps)
     cleaned = sayify(args.say)
     tname = safe_tone(args.tone)
-    print(f"  [caramel · {tname}] {caramel_safe(cleaned)}", flush=True)
+    print(f"  [caramel] {caramel_safe(cleaned)}", flush=True)
     t0 = time.time()
     first = None
     chunks = []
