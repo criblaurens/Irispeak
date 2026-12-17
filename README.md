@@ -27,7 +27,8 @@ you ──▶ mic (VAD) ──▶ whisper ──▶ mind (Irises pipeline) ─�
 - **Mouth** — Caramel-2 via MLX: 48 kHz, streaming in 320 ms chunks, six tones, two voices, a streaming
   conditioner (`Master`) that mirrors Caramel's own mastering (72 Hz highpass, +1 dB 2.7 kHz presence,
   speech-only loudness gain, soft-knee limiter), and `sayify()` to turn Irises's written bubbles into
-  words a mouth can say.
+  words a mouth can say. **One Caramel request per reply**: her bubbles are joined into a single
+  utterance, each boundary closed with `?`, `!`, `...` or `.`.
 - **Ears** — mlx-whisper (`base` by default), VAD endpoint detection, barge-in, crisis-aware turn plan.
 - **Dashboard** — one local page at `http://127.0.0.1:8765/`: the conversation, her weather (mood word,
   core, shift, all six gauges, directive), this turn (intent, shape, hook, confidence, looseness, her
@@ -94,7 +95,7 @@ scrollable stack for phones.
 - **this turn** (glass) — big confidence number with its readout label and GSM-green meter, intent, turn
   shape, hook, epistemic trigger, looseness, bubble cap, and her note to herself.
 - **to the mouth** (glass, scrolls inside) — the exact prompt string Caramel tokenises for the last four
-  bubbles, latest first, with its tone and length.
+  replies (one joined prompt per reply), latest first, with its tone and length.
 - **logs** (glass, fills the middle) — **all the logs**: every line the app prints, forwarded over
   `POST /log`, plus the mind's own lines (per-turn timings, provider errors, settings saves, listening
   control). Ring buffer of 700 lines, live over SSE, and included in a page's initial snapshot.
@@ -135,7 +136,10 @@ exist yet; after that the settings file is authoritative.
 
 ## What Caramel actually receives
 
-Per bubble: `text = sayify(bubble)` then `prompt_for(text, tone)`.
+**One request per reply**: `text = join_bubbles([sayify(b) for b in bubbles])`, then
+`prompt_for(text, tone)`. Each bubble boundary becomes punctuation (`.`, `...`, `?`, `!`), so Caramel
+sees something like `oh hey! you found me. so what you doing up this late?` as one utterance instead of
+three separate requests.
 
 - **Tone prefix** — `prompt_for` imports `STYLES` from `caramel.py`, so it is exactly `(description)text`
   (normal has no prefix). The six strings are the only tone syntax Caramel has; there is no tone token.
@@ -175,9 +179,14 @@ mic ──▶ VAD (webrtcvad + energy floor) ──▶ 420 ms silence (--end-sil
   "really?", "okay", "oh wow"). They were originally played the moment your sentence ended, but short
   TTS fragments read as glitches and got cut off when her first word arrived. Pass `--backchannels` to
   re-enable.
-- **Streaming bubbles**: `readPartial` reads complete strings out of the JSON while it is still
-  arriving, so TTS starts on bubble one while bubbles two and three are still being written. Caramel
-  streams 320 ms chunks; chunked decoding with state is bit-identical to a full decode (max diff 2e-6).
+- **One request per reply**: `readPartial` reads the bubbles out of the JSON as they arrive; the moment
+  the `bubbles` array closes (the bridge emits a `bubblesdone` event, before the status object has
+  finished streaming) the whole reply is sent to Caramel **once**. No per-bubble requests any more.
+  `join_bubbles()` closes each bubble with punctuation chosen from what it is doing — `?` for a
+  question, `!` for an exclamation or interjection, `...` for a soft sound like "hmm" or trailing off,
+  `.` for a plain statement — keeping any mark the bubble already has. Caramel then handles the pauses
+  and intonation in one continuous take. Caramel streams 320 ms chunks; chunked decoding with state is
+  bit-identical to a full decode (max diff 2e-6).
 - **Tone**: `tone_for(mood_core, mood_word, mood_shift)` maps her feeling onto Caramel's tones
   (joyful → happy/excited, thoughtful/pensive → thinking, sad/mad → serious, scared →
   thinking/serious, else normal).
@@ -237,7 +246,7 @@ The voice adaptation lives only in `mind/bridge.ts`:
 | mind first bubble (`meta.firstBubbleMs`) | 0.99–1.46 s on default `deepseek/deepseek-v4.1-flash-1017`; 1.4–2.0 s on deepseek-v4-flash (cached) |
 | mind total | 2.0–3.0 s; ≈$0.0002–$0.0007/turn on OpenRouter |
 | endpoint wait | 420 ms of quiet (`--end-silence`) |
-| **end of your speech → her first sound** | **≈ 1.8–2.8 s** |
+| **end of your speech → her first sound** | **≈ 2.0–3.2 s** (single request waits for the bubbles array to close) |
 | barge-in fade | 40 ms |
 | streaming steps (DNSMOS, 3 lines) | 7: OVRL 2.03 / BAK 2.87 · **10: 2.39 / 3.58** · 16: 2.18 / 3.45 · mastered generate 16: 2.02 / 3.41 |
 | streamed loudness | −16.0 to −16.3 LUFS, peak −0.6 dBFS (matches mastered −16.0) |

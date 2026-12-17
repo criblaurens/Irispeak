@@ -635,6 +635,7 @@ async function turn(req: http.IncomingMessage, res: http.ServerResponse): Promis
   let ttfbMs = 0;
   let firstBubbleMs = 0;
   let emitted = 0;
+  let bubblesClosed = false;
   const sent: string[] = [];
   let failed = false;
   let provider = 'floor', model = 'none';
@@ -653,6 +654,12 @@ async function turn(req: http.IncomingMessage, res: http.ServerResponse): Promis
         broadcast('bubble', { session: id, index: emitted, text: p.bubbles[emitted] });
         sent.push(p.bubbles[emitted]);
         emitted += 1;
+      }
+      // the bubbles array has closed (the status object may still be streaming):
+      // the mouth can start its one request now instead of waiting for the whole JSON.
+      if (!bubblesClosed && p.bubblesDone && emitted >= p.bubbles.length && sent.length) {
+        bubblesClosed = true;
+        sse(res, 'bubblesdone', { bubbles: sent.slice(0, MAX_BUBBLES) });
       }
     }
     usage = llm.usage();
@@ -675,6 +682,11 @@ async function turn(req: http.IncomingMessage, res: http.ServerResponse): Promis
     broadcast('bubble', { session: id, index: emitted, text: finalTexts[emitted] });
     sent.push(finalTexts[emitted]);
     emitted += 1;
+  }
+
+  if (!bubblesClosed) {
+    bubblesClosed = true;
+    sse(res, 'bubblesdone', { bubbles: finalTexts });
   }
 
   const doneAt = Date.now();

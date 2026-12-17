@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
-from sayify import sayify  # noqa: E402
+from sayify import join_bubbles, sayify  # noqa: E402
 from caramel_tts import tone_for, safe_tone  # noqa: E402
 
 
@@ -26,7 +26,23 @@ def check_sayify():
         got = sayify(raw)
         assert got == want, f"sayify({raw!r}) = {got!r}, want {want!r}"
     assert sayify("") == "mm"
-    print(f"sayify: {len(cases)} cases ok")
+
+    joined = {
+        ("hmm", "one of those night", "you winding down or just staring at the ceiling?"):
+            "hmm... one of those night. you winding down or just staring at the ceiling?",
+        ("oh hey", "you found me", "so what you doing up this late?"):
+            "oh hey! you found me. so what you doing up this late?",
+        ("excuse me, lapratro?", "i sound like a little rat in a lab coat"):
+            "excuse me, lapratro? I sound like a little rat in a lab coat.",
+        ("wait...", "you actually got the apartment"):
+            "wait... you actually got the apartment.",
+        ("good", "thats the right amount", "god, nora"):
+            "good. that's the right amount. god, nora!",
+    }
+    for bubbles, want in joined.items():
+        got = join_bubbles([sayify(b) for b in bubbles])
+        assert got == want, f"join_bubbles({bubbles!r}) = {got!r}, want {want!r}"
+    print(f"sayify: {len(cases)} cases ok; join_bubbles: {len(joined)} cases ok")
 
 
 def check_tones():

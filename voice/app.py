@@ -33,7 +33,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
 from caramel_tts import SAMPLE_RATE, Voice, load_wav, prompt_for, tone_for  # noqa: E402
-from sayify import sayify  # noqa: E402
+from sayify import join_bubbles, sayify  # noqa: E402
 
 BACKCHANNEL_DIR = ROOT / "assets" / "backchannels"
 
@@ -207,6 +207,8 @@ class Turn:
     final: dict | None = None
     cancelled: bool = False
     audio_started: bool = False
+    spoken: bool = False
+    tone: str = "normal"
     started: float = field(default_factory=time.time)
 
 
@@ -293,19 +295,22 @@ class NoraApp:
             try:
                 for ev, data in self.mind.stream_turn(text, session=self.session):
                     if ev == "turn":
-                        self.pre_tone = tone_for(data.get("mood_core", "peaceful"))
+                        turn.tone = tone_for(data.get("mood_core", "peaceful"))
+                        self.pre_tone = turn.tone
                     elif ev == "bubble":
                         b = data.get("text", "")
-                        if not b:
-                            continue
-                        turn.bubbles.append(b)
-                        if not turn.cancelled:
-                            log(f"  nora > {b}")
-                            self.tts.submit(turn.id, sayify(b), self.pre_tone)
+                        if b:
+                            turn.bubbles.append(b)
+                            if not turn.cancelled:
+                                log(f"  nora > {b}")
+                    elif ev == "bubblesdone":
+                        # the whole reply is known; ONE Caramel request from here
+                        self.speak_turn(turn, data.get("bubbles") or turn.bubbles)
                     elif ev == "meta":
                         turn.meta = data
                     elif ev == "done":
                         turn.final = data
+                        self.speak_turn(turn, data.get("bubbles") or turn.bubbles)
                         if not turn.cancelled:
                             self.print_status(data, turn)
             except Exception as e:
@@ -316,6 +321,17 @@ class NoraApp:
         self.mind_thread = threading.Thread(target=runner, daemon=True)
         self.mind_thread.start()
         return turn
+
+    def speak_turn(self, turn: Turn, bubbles) -> None:
+        """One Caramel request for the whole reply: bubbles joined with . ... ? ! punctuation."""
+        if turn.spoken or turn.cancelled:
+            return
+        texts = [str(b) for b in (bubbles or []) if str(b).strip()]
+        if not texts:
+            return
+        joined = join_bubbles([sayify(b) for b in texts])
+        turn.spoken = True
+        self.tts.submit(turn.id, joined, turn.tone)
 
     def print_status(self, data: dict, turn: Turn):
         g = (data.get("state") or {}).get("gauges") or {}

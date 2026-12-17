@@ -146,3 +146,44 @@ def sayify(text: str) -> str:
     if not s:
         return "mm"
     return s
+
+# ── bubble → single utterance ────────────────────────────────────────────────
+# IrisesWeb bubbles are written without end punctuation ("No period at the end of a bubble").
+# Caramel used to get one request per bubble. Now the whole reply goes as ONE request, with each
+# bubble boundary closed by a punctuation mark chosen from what the bubble is doing:
+#   ?   a question           !   an exclamation or interjection
+#   ... a soft sound / trailing off      .   a plain statement
+_SOFT = re.compile(r"^(hmm+|hm+|um+|uh+|ah+|oh+|well|eh+|mm+|err+|uhh+|huh)[,.!?\s]*$")
+_INTERJ = re.compile(r"^(oh|wow|hey|wait|stop|no|yes|yeah|omg|damn|god|ugh|ha|haha|yay|look|listen|please|sorry|really|what)\b", re.I)
+_QUESTION = re.compile(
+    r"^(what|why|how|who|where|when|which|whose|do\s|did\s|does\s|are\s|is\s|am\s|was\s|were\s|can\s|could\s|"
+    r"would\s|should\s|will\s|have\s|has\s|you\s+want|you\s+gonna|you\s+sure|you\s+okay|you\s+ready|"
+    r"you\s+hear|you\s+feel|you\s+just|right\b)", re.I)
+
+
+def bubble_punct(text: str) -> str:
+    """Close one bubble with punctuation that fits what it is doing (never adds one it already has)."""
+    t = text.rstrip()
+    if not t:
+        return t
+    if t.endswith("...") or t.endswith("…") or t[-1] in ".?!":
+        return t
+    if t.endswith(","):
+        return t[:-1].rstrip() + "..."
+    if _SOFT.match(t):
+        return t + "..."
+    if "?" in t:
+        return t + "?"
+    if _QUESTION.match(t):
+        return t + "?"
+    if _INTERJ.match(t) or t.isupper():
+        return t + "!"
+    if t.endswith(("...", "..")):
+        return t
+    return t + "."
+
+
+def join_bubbles(bubbles: list[str]) -> str:
+    """One speakable string from IrisesWeb's bubbles: each boundary becomes punctuation."""
+    parts = [bubble_punct(str(b).strip()) for b in bubbles if str(b).strip()]
+    return " ".join(parts)

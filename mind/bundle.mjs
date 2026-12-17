@@ -1455,6 +1455,7 @@ async function turn(req, res) {
   let ttfbMs = 0;
   let firstBubbleMs = 0;
   let emitted = 0;
+  let bubblesClosed = false;
   const sent = [];
   let failed = false;
   let provider = "floor", model = "none";
@@ -1474,6 +1475,10 @@ async function turn(req, res) {
         sent.push(p.bubbles[emitted]);
         emitted += 1;
       }
+      if (!bubblesClosed && p.bubblesDone && emitted >= p.bubbles.length && sent.length) {
+        bubblesClosed = true;
+        sse(res, "bubblesdone", { bubbles: sent.slice(0, MAX_BUBBLES2) });
+      }
     }
     usage = llm.usage();
   } catch (e) {
@@ -1490,6 +1495,10 @@ async function turn(req, res) {
     broadcast("bubble", { session: id, index: emitted, text: finalTexts[emitted] });
     sent.push(finalTexts[emitted]);
     emitted += 1;
+  }
+  if (!bubblesClosed) {
+    bubblesClosed = true;
+    sse(res, "bubblesdone", { bubbles: finalTexts });
   }
   const doneAt = Date.now();
   if (envelope.status) finishTurn(session, text, envelope, plan.clock, doneAt);
