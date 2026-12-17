@@ -32,7 +32,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
-from caramel_tts import SAMPLE_RATE, Voice, load_wav, prompt_for, safe_tone, tone_for  # noqa: E402
+from caramel_tts import SAMPLE_RATE, Voice, load_wav, safe_tone, tone_for  # noqa: E402
 from sayify import caramel_safe, join_bubbles, sayify  # noqa: E402
 
 BACKCHANNEL_DIR = ROOT / "assets" / "backchannels"

@@ -82,18 +82,12 @@ class Master:
         return y.astype(np.float32)
 
 
-def prompt_for(text: str, tone: str = "normal", with_tone: bool = True) -> str:
-    """The exact string Caramel tokenises: Caramel's native `(tone description)text` for one of its six
-    tones, or the gated text alone. The text itself goes through the strict supported-syntax gate."""
+def prompt_for(text: str, tone: str = "normal") -> str:
+    """The gated text handed to Caramel. The tone is NOT written into the text: the tone name is passed
+    separately to Caramel's own engine (its `style` parameter, the same path `caramel.py --tone` uses).
+    """
     from sayify import caramel_safe
-    gated = caramel_safe(text)
-    if not with_tone:
-        return gated
-    t = safe_tone(tone)          # exactly one of: normal thinking happy excited serious shout
-    if t == "normal":
-        return gated
-    from caramel import STYLES
-    return f"({STYLES[t]}){gated}"
+    return caramel_safe(text)
 
 
 CARAMEL_TONES = ("normal", "thinking", "happy", "excited", "serious", "shout")
@@ -142,9 +136,10 @@ class Voice:
     def stream(self, text: str, tone: str = "normal", voice: str | None = None,
                seed: int = 697) -> Iterator[np.ndarray]:
         import mlx.core as mx
-        from sayify import caramel_safe
-        text = caramel_safe(text)             # strict gate on the text part
-        style = safe_tone(tone)               # only the six native tones; engine adds its (description)
+        from sayify import assert_caramel_supported, caramel_safe
+        text = caramel_safe(text)             # strict gate: only supported text syntax
+        assert_caramel_supported(text)
+        style = safe_tone(tone)               # only the six tone names; handed to Caramel as its own parameter
         engine = self.engine
         state: dict = {}
         pending: list = []

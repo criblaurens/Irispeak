@@ -6,7 +6,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE.parent))
 
-from sayify import caramel_safe, join_bubbles, sayify  # noqa: E402
+from sayify import assert_caramel_supported, caramel_safe, join_bubbles, sayify  # noqa: E402
 from caramel_tts import prompt_for, tone_for, safe_tone  # noqa: E402
 
 
@@ -61,6 +61,16 @@ def check_sayify():
         stripped = out.replace("<p:200>", "").replace("<p:500>", "").replace("<p:900>", "")
         assert set(stripped) <= ok, f"unsupported chars leaked: {set(stripped) - ok} from {raw!r}"
         assert "<p:" not in stripped
+    assert caramel_safe("mm-hmm, wait??  I can't--maybe!!! 3... 5....") == "mm hmm, wait? I can't maybe! three... five..."
+    # the complete prompt validator: only STYLES tone prefix + allowed text + 3 pause tags
+    assert_caramel_supported("I can't believe you remembered.")
+    assert_caramel_supported("hey <p:500> wait... ok? yes!")
+    for bad in ["(warm)I can't", "hey: wait", "hi (laughs)", "hey <p:300> wait", "50% off", "hey- wait"]:
+        try:
+            assert_caramel_supported(bad)
+            raise AssertionError(f"validator accepted unsupported prompt: {bad!r}")
+        except ValueError:
+            pass
     print("caramel_safe gate: ok")
 
 
@@ -79,16 +89,11 @@ def check_tones():
     assert tone_for("joyful", "bored", "steady") == "happy"
     assert safe_tone("furious") == "normal" and safe_tone("happy") == "happy"
     # exactly one of the six native tone markers, built like caramel.py --tone
-    # Caramel's native tone: exactly one of the six, built like caramel.py --tone;
-    # the text part passes the strict supported-syntax gate first
-    assert prompt_for("hey there", "happy") == "(warm, smiling, cheerful tone)hey there"
-    assert prompt_for("hey there", "normal") == "hey there"
-    assert prompt_for("hey there", "serious").startswith("(serious, lower pitched, slow and restrained)hey there")
-    assert prompt_for("hey (warm) *there*", "happy") == "(warm, smiling, cheerful tone)hey warm there"
-    assert prompt_for("mp3 at 3:30", "excited").startswith("(joyful, warm and animated, speaking clearly at an easy pace)mp three at three thirty")
-    assert prompt_for("hey there", "wistful") == "hey there"        # never a custom emotion
-    assert prompt_for("hey there", "shout").count("(") == 1
-    assert prompt_for("hey there", "happy", with_tone=False) == "hey there"
+    # the tone is a name handed to Caramel's own engine; our prompt text never contains a tone prefix
+    for t in ("normal", "thinking", "happy", "excited", "serious", "shout"):
+        assert prompt_for("hey (warm) *there*", t) == "hey warm there"
+    assert prompt_for("hey there", "wistful") == "hey there"
+    assert "(" not in prompt_for("hey there", "happy")
     print("tone map + prompt_for: ok")
 
 

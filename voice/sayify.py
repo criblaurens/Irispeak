@@ -203,7 +203,7 @@ def join_bubbles(bubbles: list[str]) -> str:
     return " ".join(parts)
 
 # ── last-mile gate: only syntax Caramel-2 natively understands reaches the model ──
-_SAFE_CHARS = re.compile(r"[^A-Za-z0-9 ,.'?!\-]")
+_SAFE_CHARS = re.compile(r"[^A-Za-z0-9 ,.'?!]")   # letters, spaces, . , ' ? ! only
 
 
 def caramel_safe(text: str) -> str:
@@ -236,7 +236,9 @@ def caramel_safe(text: str) -> str:
     s = s.replace(" ,", ",").replace(" .", ".").replace(" ?", "?").replace(" !", "!")
     s = re.sub(r",\s*,+", ",", s)
     s = re.sub(r"\s+([,.?!])", r"\1", s)
-    s = re.sub(r"\.{4,}", "...", s)
+    s = re.sub(r"\.{4,}", "...", s)            # ellipsis max three dots
+    s = re.sub(r"\?{2,}", "?", s)              # one ? and one ! at most per run
+    s = re.sub(r"!{2,}", "!", s)
     s = MULTISPACE.sub(" ", s).strip()
     s = s.strip(", ").strip()
     for i, tag in enumerate(tags):
@@ -244,3 +246,20 @@ def caramel_safe(text: str) -> str:
     s = re.sub(r"\s+", " ", s).strip()
     s = re.sub(r"\s+([,.?!])", r"\1", s)
     return s or "mm"
+
+_ALLOWED_TEXT = re.compile(r"^[A-Za-z .,'?!]+$")
+_PAUSE_ANY = re.compile(r"<p:(?:200|500|900)>")
+
+
+def assert_caramel_supported(text: str) -> None:
+    """Raise if the text handed to Caramel holds anything outside Caramel-2's native text syntax.
+
+    Allowed: ASCII letters, spaces, `. , ' ? !` and the pause tags <p:200>, <p:500>, <p:900>.
+    No tone text is ever part of this string; the tone name goes separately to Caramel's engine.
+    """
+    rest = _PAUSE_ANY.sub(" ", str(text))
+    if not _ALLOWED_TEXT.match(rest):
+        bad = sorted({c for c in rest if not re.match(r"[A-Za-z .,'?!]", c)})
+        raise ValueError(f"unsupported syntax sent to Caramel: {bad!r} in {str(text)[:80]!r}")
+    if "<" in rest or ">" in rest:
+        raise ValueError("unsupported angle bracket in Caramel input")
