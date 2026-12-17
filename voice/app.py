@@ -32,7 +32,7 @@ ROOT = HERE.parent
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT))
 
-from caramel_tts import SAMPLE_RATE, Voice, load_wav, prompt_for, tone_for  # noqa: E402
+from caramel_tts import SAMPLE_RATE, Voice, load_wav, prompt_for  # noqa: E402
 from sayify import join_bubbles, sayify  # noqa: E402
 
 BACKCHANNEL_DIR = ROOT / "assets" / "backchannels"
@@ -57,14 +57,12 @@ class TtsWorker(threading.Thread):
     """Owns the MLX mouth. The engine is loaded inside this thread because MLX streams
     and compiled graphs belong to the thread that created them."""
 
-    def __init__(self, voice_name: str, steps: int, player, verbose: bool = False, on_prompt=None,
-                 tone_prefix: bool = False):
+    def __init__(self, voice_name: str, steps: int, player, verbose: bool = False, on_prompt=None):
         super().__init__(daemon=True)
         self.voice_name = voice_name
         self.steps = steps
         self.verbose = verbose
         self.on_prompt = on_prompt
-        self.tone_prefix = tone_prefix
         self.voice: Voice | None = None
         self.player = player
         self.jobs: queue.Queue = queue.Queue()
@@ -124,7 +122,7 @@ class TtsWorker(threading.Thread):
 
     def run(self):
         try:
-            self.voice = Voice(voice=self.voice_name, steps=self.steps, tone_prefix=self.tone_prefix)
+            self.voice = Voice(voice=self.voice_name, steps=self.steps)
         except Exception as e:
             self.error = e
             self.ready.set()
@@ -143,12 +141,11 @@ class TtsWorker(threading.Thread):
             cancelled = False
             try:
                 assert self.voice is not None
-                shown_tone = tone if self.tone_prefix else "normal"
-                shown_prompt = prompt_for(text, tone, with_tone=self.tone_prefix)
+                shown_prompt = prompt_for(text)
                 log(f"  [caramel] {shown_prompt}")
                 if self.on_prompt is not None:
                     try:
-                        self.on_prompt(shown_tone, shown_prompt)
+                        self.on_prompt("", shown_prompt)
                     except Exception:
                         pass
                 for chunk in self.voice.stream(text, tone=tone):
@@ -249,7 +246,7 @@ class NoraApp:
 
         log("loading mouth (Caramel-2)...")
         self.tts = TtsWorker(args.voice, args.steps, self.player, verbose=args.verbose,
-                             on_prompt=self.announce_mouth, tone_prefix=args.tone_prefix).start()
+                             on_prompt=self.announce_mouth).start()
         self.tts.ready.wait(timeout=120)
         if self.tts.error is not None:
             raise RuntimeError(f"Caramel-2 failed to load: {self.tts.error}")
@@ -299,12 +296,7 @@ class NoraApp:
             try:
                 for ev, data in self.mind.stream_turn(text, session=self.session):
                     if ev == "turn":
-                        st = data.get("state") or {}
-                        turn.tone = tone_for(
-                            data.get("mood_core", "peaceful"),
-                            st.get("moodLabel", ""), st.get("moodShift", "steady"),
-                        )
-                        self.pre_tone = turn.tone
+                        pass  # emotion is stripped: the story state still drives the words, never Caramel's input
                     elif ev == "bubble":
                         b = data.get("text", "")
                         if b:
@@ -339,7 +331,7 @@ class NoraApp:
             return
         joined = join_bubbles([sayify(b) for b in texts])
         turn.spoken = True
-        self.tts.submit(turn.id, joined, turn.tone)
+        self.tts.submit(turn.id, joined, "normal")
 
     def print_status(self, data: dict, turn: Turn):
         g = (data.get("state") or {}).get("gauges") or {}
@@ -554,13 +546,13 @@ class NoraApp:
 def run_say(args) -> None:
     """TTS only, no mind, no ears."""
     print("loading mouth (Caramel-2)...", flush=True)
-    v = Voice(voice=args.voice, steps=args.steps, tone_prefix=args.tone_prefix)
+    v = Voice(voice=args.voice, steps=args.steps)
     cleaned = sayify(args.say)
-    print(f"  [caramel] {prompt_for(cleaned, args.tone, with_tone=args.tone_prefix)}", flush=True)
+    print(f"  [caramel] {prompt_for(cleaned)}", flush=True)
     t0 = time.time()
     first = None
     chunks = []
-    for c in v.stream(cleaned, tone=args.tone):
+    for c in v.stream(cleaned):
         if first is None:
             first = time.time() - t0
         chunks.append(c)
@@ -581,12 +573,6 @@ def main():
     ap.add_argument("--hear", type=Path, help="one wav to transcribe as the user's line (no playback)")
     ap.add_argument("--out", type=Path, help="where --hear / --say writes audio")
     ap.add_argument("--say", help="TTS only for this text (no mind, no ears)")
-    ap.add_argument("--tone", default="normal", choices=["normal", "thinking", "happy", "excited", "serious", "shout"])
-    ap.add_argument("--tone-prefix", dest="tone_prefix", action="store_true",
-                    help="send one of Caramel's six native tone markers before the text (default, like caramel.py --tone)")
-    ap.add_argument("--no-tone-prefix", dest="tone_prefix", action="store_false",
-                    help="strip the emotion marker; send raw text only")
-    ap.set_defaults(tone_prefix=True)
     ap.add_argument("--voice", default="caramel-2-female", choices=["caramel-2-female", "caramel-2-male"])
     ap.add_argument("--stt", default="base", choices=["tiny", "base", "small"])
     ap.add_argument("--steps", type=int, default=10, help="Caramel flow steps (10 default; 7 fast, 16 max)")

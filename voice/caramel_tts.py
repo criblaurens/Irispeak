@@ -82,21 +82,9 @@ class Master:
         return y.astype(np.float32)
 
 
-def prompt_for(text: str, tone: str = "normal", with_tone: bool = True) -> str:
-    """The exact text string Caramel tokenises: `(style description)text`, as caramel.py --tone builds it.
-
-    Only the six native tones are allowed and only one tone is ever used for the whole request.
-    Any other tone falls back to normal, which is plain text with no marker. with_tone=False strips
-    the emotion marker entirely.
-    """
-    if not with_tone:
-        return text               # only with --no-tone-prefix: plain text, no marker
-    t = safe_tone(tone)          # exactly one of the six native tones
-    if t == "normal":
-        return text
-    from caramel import STYLES
-    desc = STYLES[t]
-    return f"({desc}){text}"
+def prompt_for(text: str, tone: str = "normal") -> str:
+    """The exact text string Caramel tokenises. Raw text only: no tone/emotion marker is ever added."""
+    return text
 
 
 CARAMEL_TONES = ("normal", "thinking", "happy", "excited", "serious", "shout")
@@ -134,16 +122,13 @@ class Voice:
     """One CaramelEngine, streaming audio with a tone and a loudness stage."""
 
     def __init__(self, voice: str = "caramel-2-female", steps: int = 10,
-                 schedule: str = "cosine125_180", target_rms: float = 0.17,
-                 tone_prefix: bool = True):
+                 schedule: str = "cosine125_180", target_rms: float = 0.17):
         from caramel import CaramelEngine  # lazy, slow
         self.engine = CaramelEngine()
         self.voice = voice
         self.steps = steps
         self.schedule = schedule
         self.target_rms = target_rms
-        # one native tone marker per reply, like caramel.py --tone; False sends raw text
-        self.tone_prefix = tone_prefix
 
     def stream(self, text: str, tone: str = "normal", voice: str | None = None,
                seed: int = 697) -> Iterator[np.ndarray]:
@@ -154,8 +139,8 @@ class Voice:
         pending: list = []
         master = Master(SAMPLE_RATE, self.target_rms)
 
-        style = safe_tone(tone) if self.tone_prefix else "normal"
-        for patch in engine._patches(text, voice or self.voice, seed, self.steps, style, self.schedule):
+        # emotion is stripped from Caramel's input: always the plain normal style (no prefix)
+        for patch in engine._patches(text, voice or self.voice, seed, self.steps, "normal", self.schedule):
             pending.append(patch)
             if len(pending) == 2:           # two patches are ~320 ms of audio
                 chunk = engine.vocoder.decode(mx.concatenate(pending, axis=1), state)
