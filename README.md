@@ -1,8 +1,6 @@
 <div align="center">
 
-<a href="https://github.com/criblaurens/Irispeak">
-  <img src="docs/assets/irispeak-logo.png" alt="Irispeak" width="360">
-</a>
+<h1 align="center">Irispeak</h1>
 
 <b>The voice distillation of Irises.</b><br>
 Irispeak gives Irises a mouth. Her mood, her directives and her mind, spoken out loud through Caramel-2.
@@ -334,7 +332,7 @@ Irispeak/
   build.sh                rebuild mind/bundle.mjs
   package.json            esbuild dev dependency for ./build.sh
   requirements.txt        voice-layer pins
-  docs/assets/            logo + dashboard screenshot
+  docs/assets/            dashboard screenshot
   mind/
     bridge.ts             spoken adaptation, settings, logs, SSE server
     bundle.mjs            built sidecar (committed)
